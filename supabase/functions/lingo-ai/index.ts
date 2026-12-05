@@ -1,7 +1,7 @@
 // ============================================================================
 // lingo-ai — CS 현장 언어 부스터(/lingo/)의 AI 창구 (v213 · v214 발음·OPIc)
 //
-// 길 다섯(POST ?op=…) — 전부 대시보드 로그인(allowed_users)이 필요하다:
+// 길 다섯(POST ?op=…) — 로그인한 사람(대시보드 allowed_users) 또는 «로그인 없는» 단독 앱(v215):
 //   chat     AI 가 고객사 쪽 사람 역할로 대화하고, 학습자의 직전 말을 고쳐 준다(힌트 포함)
 //   say      한국어로 하고 싶은 말을 현장 말투의 대상 언어로(공손·보통 두 벌 + 핵심 낱말)
 //   correct  영어·일본어·중국어 메일·보고서 교정(바뀐 곳과 이유를 한국어로)
@@ -11,6 +11,8 @@
 //
 // ⚠ 회사 자료를 보내지 않는다 — 사람이 친 문장만 간다. 기록(lingo_ai_log)에는 «누가·언제·무엇을»만 남기고 문장은 안 남긴다.
 // ⚠ 하루 상한(사람당 DAY_MAX) — 열쇠가 공용(ANTHROPIC_API_KEY · kakao-bot 과 같은 계정)이라 한 사람이 다 쓰지 않게 한다.
+// ⚠ 단독 앱(로그인 없음 · v215 사용자 확정)은 «기기(브라우저 IP) 하루 ANON_DEV_MAX · 전체 하루 ANON_DAY_MAX» 로 묶는다.
+//   Origin 은 허용 주소(ANON_ORIGINS)만 받는다 — 브라우저 밖에서는 꾸밀 수 있으므로 진짜 울타리는 «전체 하루 상한»이다(요금 상한).
 // 배포: verify_jwt false(아래 webUser 가 토큰을 직접 확인한다 — kakao-bot·notify-send 와 같은 꼴).
 // ============================================================================
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -18,9 +20,12 @@ import Anthropic from "npm:@anthropic-ai/sdk@1.17.0";
 
 const MODEL = "claude-opus-5-5";
 const DAY_MAX = 300;
+const ANON_DEV_MAX = 60;     // 로그인 없는 앱 — 한 접속(IP) 하루
+const ANON_DAY_MAX = 600;    // 로그인 없는 앱 — 전체 하루(요금 상한)
+const ANON_ORIGINS = ["https://gstcsglobal-cloud.github.io"];
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-lingo-app",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "content-type": "application/json; charset=utf-8" } });
@@ -43,6 +48,16 @@ async function webUser(req: Request, svc: any): Promise<string | null> {
     const { data } = await svc.from("allowed_users").select("email").eq("email", email).maybeSingle();
     return data ? email : null;
   } catch { return null; }
+}
+
+/* 로그인 없는 단독 앱 — 열쇠는 «IP 의 해시»(IP 자체는 남기지 않는다) */
+async function anonKey(req: Request): Promise<string | null> {
+  if (req.headers.get("x-lingo-app") !== "standalone") return null;
+  const origin = req.headers.get("origin") || "";
+  if (!ANON_ORIGINS.includes(origin)) return null;
+  const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || req.headers.get("cf-connecting-ip") || "0";
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("lingo|" + ip));
+  return "anon:" + Array.from(new Uint8Array(h)).slice(0, 8).map((x) => x.toString(16).padStart(2, "0")).join("");
 }
 
 /* ---------- 출력 모양(구조화 출력) — 화면이 이 모양만 읽는다 ---------- */
@@ -166,8 +181,9 @@ Deno.serve(async (req) => {
   const op = new URL(req.url).searchParams.get("op") || "";
   if (!SCHEMA[op]) return json({ error: "bad_op" }, 400);
   const svc = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const email = await webUser(req, svc);
+  const email = (await webUser(req, svc)) || (await anonKey(req));
   if (!email) return json({ error: "unauthorized" }, 401);
+  const anon = email.startsWith("anon:");
   const b = await req.json().catch(() => ({} as any));
   if (op === "say" && !String(b.ko || "").trim()) return json({ error: "empty" }, 400);
   if ((op === "correct" || op === "pron") && !String(b.text || "").trim()) return json({ error: "empty" }, 400);
@@ -175,7 +191,12 @@ Deno.serve(async (req) => {
 
   const since = new Date(Date.now() - 864e5).toISOString();
   const { count } = await svc.from("lingo_ai_log").select("id", { count: "exact", head: true }).eq("email", email).gte("at", since);
-  if ((count ?? 0) >= DAY_MAX) return json({ error: "day_limit", limit: DAY_MAX }, 429);
+  const mine = anon ? ANON_DEV_MAX : DAY_MAX;
+  if ((count ?? 0) >= mine) return json({ error: "day_limit", limit: mine }, 429);
+  if (anon) {
+    const { count: all } = await svc.from("lingo_ai_log").select("id", { count: "exact", head: true }).like("email", "anon:%").gte("at", since);
+    if ((all ?? 0) >= ANON_DAY_MAX) return json({ error: "day_limit_all", limit: ANON_DAY_MAX }, 429);
+  }
 
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
   if (!apiKey) return json({ error: "no_key" }, 500);
