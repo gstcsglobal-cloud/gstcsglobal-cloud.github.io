@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0F1B2A">
+<title>현장 언어 부스터 · CS Global Team</title>
+<link rel="stylesheet" href="https://gstcsglobal-cloud.github.io/assets/vendor/pretendard/pretendardvariable-dynamic-subset.css">
+<script src="https://gstcsglobal-cloud.github.io/assets/core.js?v=201"></script>
+<script>/* 학습 앱은 효과 층을 쓰지 않는다 — 휴대폰에서 가볍게(core 의 고장 분석과 같은 판정에 경로를 더한다) */ if(window.GST) GST.FX_OFF=/^\/(fault|lingo)\//;</script>
+<script src="content.js"></script>
+<script src="pron.js"></script>
+<!--
+  CS 현장 언어 부스터 (v213 · 사용자 요청 「대만어·영어·일어 단기에 능력치 상승」)
+  ─ 일반 회화가 아니라 «현장에서 실제로 쓰는 문장·용어»만. 하루 5분 + 출장 전 집중.
+  ─ 로그인 = 대시보드 로그인(allowed_users). 학습 기록 = lingo_state(내 것만 · setup-35) + 이 PC(localStorage) — 둘 중 최신.
+  ─ 소리: 듣기 = 브라우저 음성(speechSynthesis) · 말하기 = 브라우저 음성 인식(SpeechRecognition). 돈이 안 든다.
+    ⚠ 말하기 점수는 «인식된 글자»와 정답 글자를 견준 참고 점수다 — 발음 평가 엔진이 아니다. 화면에도 그렇게 적는다.
+    ⚠ 카카오톡 안의 브라우저는 음성 인식을 막는 경우가 많다 — 못 쓰면 «Chrome·Safari 로 여세요»라고 말한다.
+  ─ AI(대화 연습·말 준비·메일 교정) = 엣지펑션 lingo-ai. 회사 자료를 보내지 않는다 — 사람이 친 문장만 간다.
+  ─ 화면 문구는 한국어만(사용자 확정 — 학습자는 한국인 엔지니어).
+-->
+<style>
+:root{--bg:#F4F6F8;--card:#FFFFFF;--line:#E1E5EA;--ink:#121A26;--ink2:#2E3A4B;--mut:#5A6678;--navy:#0F1B2A;--navy2:#16263A;--acc:#0B6B74;--acc-soft:#E2F3F3;--ok:#0F5E2E;--bad:#8A2E1C;--warn:#B45309;--gold:#F5B14C;--r:14px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg) !important;color:var(--ink);font-family:'Pretendard Variable',Pretendard,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;-webkit-text-size-adjust:100%}
+[lang="zh-TW"]{font-family:'PingFang TC','Noto Sans TC','Microsoft JhengHei','Pretendard Variable',sans-serif}
+[lang="ja"]{font-family:'Hiragino Sans','Noto Sans JP','Yu Gothic UI','Meiryo','Pretendard Variable',sans-serif}
+button{font-family:inherit;cursor:pointer}
+.app{max-width:560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
+.top{background:var(--navy);color:#fff;padding:16px 18px 14px;position:sticky;top:0;z-index:5}
+.top .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.top h1{margin:0;font-size:18px;font-weight:800;letter-spacing:-.3px}
+.top .sub{font-size:12px;color:#A9B7C8;margin-top:2px}
+.streak{display:flex;align-items:center;gap:6px;background:#1E2E43;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;white-space:nowrap}
+.langs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:#1E2E43;padding:4px;border-radius:12px;margin-top:12px}
+.langs button{min-height:40px;border:0;border-radius:9px;background:transparent;color:#C4D0DE;font-size:14px;font-weight:600}
+.langs button[aria-pressed="true"]{background:#fff;color:var(--navy);font-weight:800}
+main{flex:1;padding:16px 16px 96px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.h2{font-size:16px;font-weight:800;margin:4px 0 10px}
+.mut{color:var(--mut);font-size:13px}
+.tag{display:inline-block;font-size:11px;font-weight:700;color:var(--acc);background:var(--acc-soft);border-radius:6px;padding:2px 8px}
+.btn{min-height:44px;border:1px solid #D4DAE1;background:#fff;border-radius:12px;padding:0 16px;font-size:15px;font-weight:700;color:var(--ink)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.dark{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.bad{color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.full{width:100%}
+.ib{width:44px;height:40px;border:1px solid #D4DAE1;background:#fff;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.ib.pri{background:var(--acc);border-color:var(--acc)}
+.ib.rec{background:var(--bad);border-color:var(--bad);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.6}}
+@media (prefers-reduced-motion:reduce){.ib.rec{animation:none}}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.big{font-size:20px;font-weight:700;line-height:1.45;word-break:keep-all}
+.roman{font-size:13px;color:var(--mut);margin-top:4px}
+.ko{font-size:14px;color:var(--ink2);margin-top:6px}
+.prog{height:8px;background:#E3E7EC;border-radius:999px;overflow:hidden}
+.prog > i{display:block;height:100%;background:var(--acc)}
+.hero{background:var(--navy2);color:#fff;border:1px solid #2B4058}
+.hero .mut{color:#C4D0DE}
+.hero .prog{background:#2B4058}.hero .prog > i{background:#3CC6C9}
+.score{display:flex;gap:10px;align-items:center;margin-top:10px;padding:10px 12px;border-radius:10px;background:#F2F5F8;font-size:13px}
+.score b{font-size:20px}
+.miss{background:#FDE7E2;color:var(--bad);border-radius:3px}
+.list .it{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.list .it:first-child{border-top:0}
+.list .it .tx{flex:1;min-width:0}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px}
+.chips button{flex:none;min-height:36px;border:1px solid #D4DAE1;background:#fff;border-radius:999px;padding:0 12px;font-size:13px;color:var(--ink2)}
+.chips button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
+.bub{max-width:84%;padding:10px 12px;border-radius:14px;margin-bottom:8px;font-size:15px;line-height:1.5}
+.bub.them{background:#fff;border:1px solid var(--line);border-radius:14px 14px 14px 4px}
+.bub.me{background:var(--navy);color:#fff;margin-left:auto;border-radius:14px 14px 4px 14px}
+.bub .sm{font-size:12px;opacity:.8;margin-top:4px}
+.fb{margin:-2px 0 12px auto;max-width:84%;background:#FFF8EB;border:1px solid #F3D9A8;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.55}
+.fb .better{font-weight:700;color:var(--ok);font-size:15px}
+textarea,input[type=text],select{width:100%;font:inherit;font-size:15px;border:1px solid #D4DAE1;border-radius:12px;padding:10px 12px;background:#fff;color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+label.lb{display:block;font-size:13px;font-weight:700;margin:10px 0 6px}
+nav.bot{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:6px 4px calc(8px + env(safe-area-inset-bottom));z-index:6}
+nav.bot .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav.bot button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;font-size:11px;color:var(--mut);min-height:48px}
+nav.bot button[aria-current="page"]{color:var(--acc);font-weight:800}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;z-index:20;max-width:90vw;text-align:center}
+.note{font-size:12px;color:var(--mut);line-height:1.55}
+.warnbox{background:#FFF4E5;border:1px solid #F3D9A8;color:#7A3E00;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px;line-height:1.5}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal i{display:block;aspect-ratio:1;border-radius:4px;background:#E3E7EC}
+.cal i.l1{background:#9ED9DB}.cal i.l2{background:#3CB4B9}.cal i.l3{background:var(--acc)}
+.pr{font-size:14px;color:#3B4A5E;margin-top:4px;letter-spacing:.2px}
+.pr sup{font-size:10px;font-weight:700;margin-left:1px}
+.pr .t1{color:#B42318}.pr .t2{color:#B45309}.pr .t3{color:#0F5E2E}.pr .t4{color:#1D4ED8}
+.pbtn{min-height:40px;border:1px solid #D4DAE1;background:#fff;border-radius:10px;padding:0 10px;font-size:13px;font-weight:700;color:var(--ink2)}
+.lvl{font-size:40px;font-weight:900;color:var(--acc);line-height:1}
+.bar{display:grid;grid-template-columns:70px 1fr 34px;gap:8px;align-items:center;font-size:13px;margin-top:6px}
+.rec-big{width:100%;min-height:64px;border:0;border-radius:16px;background:var(--bad);color:#fff;font-size:17px;font-weight:800}
+.rec-big.go{background:var(--acc)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div id="loginOverlay" style="position:fixed;inset:0;z-index:99999;background:#0F1B2A;display:flex;align-items:center;justify-content:center"></div>
+<div class="app">
+  <header class="top">
+    <div class="row">
+      <div><h1 id="ttl">현장 언어 부스터</h1><div class="sub" id="today"></div></div>
+      <div class="streak" id="streak" title="연속 학습 일수"></div>
+    </div>
+    <div class="langs" role="group" aria-label="학습 언어" id="langs">
+      <button type="button" data-lang="zh">繁體中文</button>
+      <button type="button" data-lang="en">English</button>
+      <button type="button" data-lang="ja">日本語</button>
+    </div>
+  </header>
+  <main id="view" aria-live="polite"></main>
+</div>
+<nav class="bot" aria-label="주요 메뉴"><div class="in" id="nav">
+  <button type="button" data-go="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>오늘</button>
+  <button type="button" data-go="book"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg>표현집</button>
+  <button type="button" data-go="chat"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"/></svg>AI 회화</button>
+  <button type="button" data-go="opic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15l-3.5 2 1-4-3-2.7 4-.3L12 6l1.5 4 4 .3-3 2.7 1 4z"/><circle cx="12" cy="12" r="10"/></svg>OPIc</button>
+  <button type="button" data-go="more"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>더보기</button>
+</div></nav>
+<script>
+if(!window.GST){document.body.insertAdjacentHTML('afterbegin','<div style="background:#7f1d1d;color:#fff;padding:10px 16px;font:13px sans-serif">⚠️ 화면 모듈(core.js)을 불러오지 못했습니다 — 새로고침해 주세요</div>');throw new Error('GST core missing');}
+GST.authGate();
+const C=window.LINGO, esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LN={zh:{name:'중국어(번체)',code:'zh-TW',attr:'zh-TW',t:'zh',r:'zhp'},en:{name:'영어',code:'en-US',attr:'en',t:'en',r:''},ja:{name:'일본어',code:'ja-JP',attr:'ja',t:'ja',r:'jar'}};
+const BOX=[0,1,2,4,7,15,30];          /* 상자별 다음 복습까지 날 수 — 맞히면 한 칸 위, 틀리면 1 상자로 */
+const $=s=>document.querySelector(s), view=$('#view');
+
+/* ─────────── 날짜(로컬 · 사람이 보는 날) ─────────── */
+const ymd=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const addDays=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return ymd(d);};
+const TODAY=ymd();
+
+/* ─────────── 상태 · 저장(이 PC + 서버 중 최신) ─────────── */
+let ME='', S=null, saveT=null, serverOK=null;
+const fresh=()=>({v:1,ts:0,lang:'zh',newPerDay:3,rate:0.9,items:{},days:{},custom:[],showPron:true,opicTarget:'IH',opicLog:[]});
+const lsKey=()=>'gst_lingo:'+(ME||'_');
+function loadLocal(){ try{ const j=JSON.parse(localStorage.getItem(lsKey())||'null'); return j&&j.v?j:null; }catch(e){ return null; } }
+async function loadAll(){
+  try{ const s=await GST.getSession(); ME=String(s&&s.user&&s.user.email||'').toLowerCase(); }catch(e){}
+  let loc=loadLocal(), srv=null;
+  try{
+    const C2=await GST._dbAuthed();
+    if(C2&&ME){ const r=await C2.from('lingo_state').select('data').eq('email',ME).maybeSingle();
+      if(r.error) throw r.error; srv=r.data&&r.data.data; serverOK=true; }
+  }catch(e){ serverOK=false; console.warn('lingo: 서버 기록을 읽지 못했습니다',e); }
+  S=Object.assign(fresh(), (srv&&(!loc||(srv.ts||0)>=(loc.ts||0)))?srv:(loc||{}));
+}
+function save(){
+  S.ts=Date.now();
+  try{ localStorage.setItem(lsKey(),JSON.stringify(S)); }catch(e){}
+  clearTimeout(saveT); saveT=setTimeout(pushServer,1500);
+}
+async function pushServer(){
+  if(serverOK===false||!ME) return;
+  try{ const C2=await GST._dbAuthed(); if(!C2) return;
+    const r=await C2.from('lingo_state').upsert({email:ME,data:S,updated_at:new Date().toISOString()}).select('email');
+    if(r.error) throw r.error; if(!r.data||r.data.length!==1) throw new Error('저장이 거부됐습니다');
+  }catch(e){ serverOK=false; console.warn('lingo: 서버 저장 실패 — 이 PC 에만 저장합니다',e); }
+}
+
+/* ─────────── 카드(표현 + 용어 + 내가 만든 표현) ─────────── */
+function allCards(lang){
+  const L=LN[lang], out=[];
+  C.phrases.forEach(p=>out.push({key:'p:'+p.id,kind:'p',cat:p.cat,ko:p.ko,t:p[L.t],r:L.r?p[L.r]:''}));
+  C.terms.forEach(t=>out.push({key:'t:'+t.id,kind:'t',cat:'term',ko:t.ko,t:t[L.t],r:L.r?t[L.r]:'',tip:t.tip||''}));
+  (S.custom||[]).filter(c=>c.lang===lang).forEach(c=>out.push({key:'c:'+c.id,kind:'c',cat:'mine',ko:c.ko,t:c.t,r:c.r||''}));
+  return out;
+}
+const st=(lang,key)=>S.items[lang+':'+key];
+function queue(lang){
+  const cards=allCards(lang), due=[], nw={p:[],t:[],c:[]};
+  cards.forEach(c=>{ const s=st(lang,c.key); if(s){ if(s.d<=TODAY) due.push(c); } else nw[c.kind].push(c); });
+  const learnedToday=Object.keys(S.items).filter(k=>k.startsWith(lang+':')&&S.items[k].f===TODAY).length;
+  const room=Math.max(0,(S.newPerDay||3)*2-learnedToday);
+  const nf=[...nw.c.slice(0,2),...nw.p.slice(0,S.newPerDay||3),...nw.t.slice(0,S.newPerDay||3)].slice(0,room);
+  return {due:due.slice(0,20),fresh:nf,total:cards.length,known:cards.filter(c=>{const s=st(lang,c.key);return s&&s.b>=3;}).length};
+}
+function grade(lang,key,ok){
+  const k=lang+':'+key, s=S.items[k]||{b:0,n:0,ok:0,f:TODAY};
+  s.n++; if(ok){ s.ok++; s.b=Math.min(BOX.length-1,(s.b||0)+1); } else s.b=1;
+  s.d=addDays(TODAY,BOX[s.b]); S.items[k]=s;
+  S.days[TODAY]=(S.days[TODAY]||0)+1; save();
+}
+function streak(){ let n=0,d=TODAY; if(!S.days[d]) d=addDays(d,-1); while(S.days[d]){ n++; d=addDays(d,-1); } return n; }
+
+/* ─────────── 소리: 듣기(TTS) · 말하기(음성 인식) ─────────── */
+let VOICES=[];
+function loadVoices(){ try{ VOICES=speechSynthesis.getVoices()||[]; }catch(e){ VOICES=[]; } }
+if('speechSynthesis' in window){ loadVoices(); speechSynthesis.onvoiceschanged=loadVoices; }
+function voiceFor(lang){
+  const code=LN[lang].code.toLowerCase(), base=code.slice(0,2);
+  return VOICES.find(v=>v.lang.toLowerCase().replace('_','-')===code)||VOICES.find(v=>v.lang.toLowerCase().startsWith(base))||null;
+}
+function speak(text,lang,rate){
+  if(!('speechSynthesis' in window)){ toast('이 브라우저는 읽어 주기를 지원하지 않습니다'); return; }
+  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang=LN[lang].code; const v=voiceFor(lang); if(v) u.voice=v;
+    u.rate=rate||S.rate||0.9; speechSynthesis.speak(u);
+    if(!v&&VOICES.length) toast('이 기기에 '+LN[lang].name+' 음성이 없어 기본 음성으로 읽습니다'); }catch(e){ toast('읽어 주지 못했습니다'); }
+}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let REC=null;
+function listen(lang){
+  return new Promise((res,rej)=>{
+    if(!SR){ rej(new Error('nosr')); return; }
+    try{ if(REC) REC.abort(); }catch(e){}
+    const r=new SR(); REC=r; r.lang=LN[lang].code; r.interimResults=false; r.maxAlternatives=3; let done=false;
+    r.onresult=e=>{ done=true; const a=[]; for(let i=0;i<e.results[0].length;i++) a.push(e.results[0][i].transcript); res(a); };
+    r.onerror=e=>{ if(!done){ done=true; rej(new Error(e.error||'err')); } };
+    r.onend=()=>{ if(!done){ done=true; res([]); } REC=null; };
+    try{ r.start(); }catch(e){ rej(e); }
+  });
+}
+function srErr(e){
+  const m=String(e&&e.message||e);
+  if(m==='nosr') return '이 브라우저는 말하기 인식을 지원하지 않습니다 — Chrome이나 Safari로 열어 주세요(카카오톡 안의 브라우저는 막혀 있는 경우가 많습니다)';
+  if(/not-allowed|service-not-allowed/.test(m)) return '마이크 권한이 꺼져 있습니다 — 주소창의 자물쇠 아이콘에서 마이크를 허용해 주세요';
+  if(/no-speech/.test(m)) return '소리가 들리지 않았습니다 — 다시 눌러 말해 주세요';
+  if(/network/.test(m)) return '음성 인식에 인터넷 연결이 필요합니다';
+  return '음성 인식에 실패했습니다 ('+m+')';
+}
+/* 말하기 점수 — 인식된 글자와 정답 글자의 편집 거리. 중·일은 글자, 영어는 낱말 단위. 참고 점수다. */
+function toks(s,lang){
+  s=String(s||'').toLowerCase().normalize('NFKC');
+  if(lang==='en') return s.replace(/[^a-z0-9' ]+/g,' ').split(/\s+/).filter(Boolean);
+  return Array.from(s.replace(/[\s\p{P}\p{S}]/gu,''));
+}
+function lev(a,b){ const m=a.length,n=b.length; if(!m) return n; if(!n) return m; let p=Array.from({length:n+1},(_, j)=>j);
+  for(let i=1;i<=m;i++){ const c=[i]; for(let j=1;j<=n;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; } return p[n]; }
+function sim(target,said,lang){ const a=toks(target,lang),b=toks(said,lang); if(!a.length) return 0; return Math.max(0,Math.round(100*(1-lev(a,b)/Math.max(a.length,b.length)))); }
+/* 정답에서 «안 들린» 부분을 칠한다 — 최장 공통 부분열로 맞춘 글자 밖이 빠진 곳 */
+function markMiss(target,said,lang){
+  const a=toks(target,lang), b=toks(said,lang), m=a.length, n=b.length, L=Array.from({length:m+1},()=>new Array(n+1).fill(0));
+  for(let i=m-1;i>=0;i--) for(let j=n-1;j>=0;j--) L[i][j]=a[i]===b[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const hit=new Array(m).fill(false); let i=0,j=0; while(i<m&&j<n){ if(a[i]===b[j]){hit[i]=true;i++;j++;} else if(L[i+1][j]>=L[i][j+1]) i++; else j++; }
+  return a.map((t,k)=>hit[k]?esc(t):'<span class="miss">'+esc(t)+'</span>').join(lang==='en'?' ':'');
+}
+async function practice(btn,target,lang,outEl){
+  if(btn.classList.contains('rec')){ try{ REC&&REC.stop(); }catch(e){} return; }
+  btn.classList.add('rec'); btn.setAttribute('aria-label','듣는 중 — 다시 누르면 멈춤');
+  try{
+    const alts=await listen(lang);
+    if(!alts.length){ outEl.innerHTML='<div class="score">소리가 들리지 않았습니다 — 다시 눌러 말해 주세요</div>'; return; }
+    let best=alts[0], sc=sim(target,best,lang); alts.slice(1).forEach(a=>{ const s=sim(target,a,lang); if(s>sc){sc=s;best=a;} });
+    const col=sc>=85?'var(--ok)':sc>=60?'var(--warn)':'var(--bad)';
+    outEl.innerHTML='<div class="score"><b style="color:'+col+'">'+sc+'</b><div><div>들린 말: <span lang="'+LN[lang].attr+'">'+esc(best)+'</span></div>'
+      +(sc<100?'<div style="margin-top:4px">정답: <span lang="'+LN[lang].attr+'">'+markMiss(target,best,lang)+'</span></div>':'')
+      +'<div class="note" style="margin-top:4px">'+(sc>=85?'잘 전달됩니다.':sc>=60?'대체로 통합니다 — 칠해진 부분을 다시 들어 보세요.':'칠해진 부분이 안 들렸습니다 — 듣기로 한 번 더 따라 해 보세요.')+' (음성 인식 기준 참고 점수)</div></div></div>';
+  }catch(e){ outEl.innerHTML='<div class="score">'+esc(srErr(e))+'</div>'; }
+  finally{ btn.classList.remove('rec'); btn.setAttribute('aria-label','따라 말하기'); }
+}
+
+/* ─────────── 공용 조각 ─────────── */
+const IC={
+  play:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>',
+  slow:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  mic:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>',
+  fire:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F5B14C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5"/></svg>'
+};
+/* 듣기·천천히·따라 말하기 단추 한 벌 — 표현이 나오는 곳은 전부 이것을 쓴다 */
+let SNIP=[];   /* data-i 로 글을 찾는다(속성에 긴 문장을 싣지 않는다) */
+function tools(text,lang,id){ const i=SNIP.push({text,lang})-1;
+  return '<span style="display:inline-flex;gap:6px;flex-wrap:wrap"><button type="button" class="ib" data-act="say" data-i="'+i+'" aria-label="원어민 발음 듣기">'+IC.play+'</button>'
+    +'<button type="button" class="ib" data-act="slow" data-i="'+i+'" aria-label="천천히 듣기">'+IC.slow+'</button>'
+    +'<button type="button" class="ib pri" data-act="rec" data-i="'+i+'" data-out="'+id+'" aria-label="따라 말하기">'+IC.mic+'</button>'
+    +'<button type="button" class="pbtn" data-act="pron" data-i="'+i+'" data-out="'+id+'p">발음 자세히</button></span>'; }
+/* 한글 발음 — 중국어는 병음에서(성조 숫자·색), 일본어는 로마자에서 만든다(pron.js). 영어는 「발음 자세히」(AI)가 맡는다 */
+function pronHTML(roman,lang){
+  if(!roman||S.showPron===false||!window.PRON) return '';
+  if(lang==='zh'){ const a=PRON.zhToHangul(roman); if(!a.some(x=>x.h)) return '';
+    return '<div class="pr"><span class="sr">한글 발음 </span>'+a.map(x=>x.raw!=null?esc(x.raw):'<span class="t'+x.t+'">'+esc(x.h)+(x.t?'<sup>'+x.t+'</sup>':'')+'</span>').join('')+'</div>'; }
+  if(lang==='ja'){ const h=PRON.jaToHangul(roman); return h?'<div class="pr"><span class="sr">한글 발음 </span>'+esc(h)+'</div>':''; }
+  return '';
+}
+function line(text,roman,ko,lang,id){
+  return '<div lang="'+LN[lang].attr+'" class="big">'+esc(text)+'</div>'+(roman?'<div class="roman">'+esc(roman)+'</div>':'')+pronHTML(roman,lang)
+    +(ko?'<div class="ko">'+esc(ko)+'</div>':'')+'<div style="margin-top:10px">'+tools(text,lang,id)+'</div><div id="'+id+'"></div><div id="'+id+'p"></div>';
+}
+const PRONC={};
+async function pronAI(btn,text,lang,out){
+  if(!out) return;
+  if(out.innerHTML){ out.innerHTML=''; return; }
+  const k=lang+'|'+text;
+  out.innerHTML='<div class="score">발음 풀이를 만드는 중…</div>'; btn.disabled=true;
+  try{ const o=PRONC[k]||(PRONC[k]=await ai('pron',{lang,text}));
+    out.innerHTML='<div class="score" style="display:block"><div style="font-weight:700;font-size:15px">'+esc(o.hangul)+'</div>'
+      +(o.parts||[]).map(p=>'<div style="padding:6px 0;border-top:1px solid #E1E5EA;margin-top:6px"><span lang="'+LN[lang].attr+'" style="font-weight:700">'+esc(p.seg)+'</span> <span class="mut">'+esc(p.hangul)+'</span>'+(p.tip_ko?'<div class="note">'+esc(p.tip_ko)+'</div>':'')+'</div>').join('')
+      +((o.tips_ko||[]).length?'<ul style="margin:8px 0 0;padding-left:18px">'+o.tips_ko.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':'')
+      +'<div class="note" style="margin-top:6px">한글 표기는 비슷한 소리일 뿐입니다 — 듣기로 확인하세요.</div></div>';
+  }catch(e){ out.innerHTML='<div class="score">'+esc(e.message)+'</div>'; delete PRONC[k]; }
+  finally{ btn.disabled=false; }
+}
+let TT=null; function toast(m){ let t=$('.toast'); if(!t){ t=document.createElement('div'); t.className='toast'; t.setAttribute('role','status'); document.body.appendChild(t);} t.textContent=m; t.style.display='block'; clearTimeout(TT); TT=setTimeout(()=>t.style.display='none',2800); }
+
+/* ─────────── AI 창구 ─────────── */
+const AIERR={unauthorized:'로그인이 만료됐습니다 — 새로고침해 주세요',day_limit:'오늘 AI 사용 한도에 도달했습니다 — 내일 다시 써 주세요',credit:'AI 서비스가 잠시 멈춰 있습니다(잔액 부족) — 관리자에게 알려 주세요',
+  refusal:'이 문장은 처리할 수 없습니다 — 다른 표현으로 시도해 주세요',busy:'AI 가 붐빕니다 — 잠시 뒤 다시 시도해 주세요',empty:'내용을 입력해 주세요',no_key:'AI 서비스가 아직 설정되지 않았습니다 — 관리자에게 알려 주세요'};
+async function ai(op,body){
+  const tok=await GST.token(); if(!tok) throw new Error(AIERR.unauthorized);
+  let r; const ctl=new AbortController(), to=setTimeout(()=>ctl.abort(),60000);
+  try{ r=await fetch(GST.SB_URL+'/functions/v1/lingo-ai?op='+op,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok,apikey:GST.SB_ANON},body:JSON.stringify(body)}); }
+  catch(e){ throw new Error(e.name==='AbortError'?'응답이 너무 늦습니다 — 다시 시도해 주세요':'인터넷 연결을 확인해 주세요'); }
+  finally{ clearTimeout(to); }
+  let j=null; try{ j=await r.json(); }catch(e){}
+  if(r.status===404) throw new Error('AI 기능이 아직 배포되지 않았습니다 — 관리자에게 알려 주세요');
+  if(!r.ok||!j||!j.ok) throw new Error(AIERR[j&&j.error]||('AI 응답을 받지 못했습니다 ('+((j&&j.error)||r.status)+')'));
+  return j.out;
+}
+
+/* ─────────── 화면: 오늘 ─────────── */
+let SES=null;   /* 오늘 학습 진행 — {list, i, shown} */
+function vHome(){
+  const L=S.lang, q=queue(L), todo=q.due.length+q.fresh.length, did=S.days[TODAY]||0;
+  const pct=q.total?Math.round(100*q.known/q.total):0;
+  let h='<div class="card hero"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>'+LN[L].name+' 현장 표현</b><span class="mut">익힌 카드 '+q.known+' / '+q.total+'</span></div>'
+    +'<div class="prog" style="margin:10px 0 8px"><i style="width:'+pct+'%"></i></div>'
+    +'<div class="mut">오늘 복습 '+q.due.length+'장 · 새 카드 '+q.fresh.length+'장 · 오늘 푼 카드 '+did+'장</div></div>';
+  if(serverOK===false) h+='<div class="warnbox">학습 기록을 서버에 저장하지 못해 이 기기에만 저장하고 있습니다. 다른 기기에서는 이어지지 않습니다.</div>';
+  if(!SES||SES.lang!==L){
+    h+='<div class="card"><div class="h2">오늘 5분</div><p class="mut" style="margin:0 0 12px">한국어 뜻을 보고 먼저 말해 본 뒤, 정답을 듣고 따라 합니다. 맞힌 카드는 점점 늦게, 틀린 카드는 내일 다시 나옵니다.</p>'
+      +(todo?'<button type="button" class="btn pri full" data-act="start">'+todo+'장 시작하기</button>':'<p style="margin:0;font-weight:700;color:var(--ok)">오늘 할 카드를 다 했습니다.</p><button type="button" class="btn full" data-act="extra" style="margin-top:10px">새 카드 3장 더 하기</button>')
+      +'</div>';
+  } else h+=vCard();
+  h+='<div class="card"><div class="h2">짧게 한 판</div><div class="grid2">'
+    +'<button type="button" class="btn" data-go="opic">OPIc 한 문제</button><button type="button" class="btn" data-go="chat">AI 회화 연습</button>'
+    +'<button type="button" class="btn" data-go="say">내일 할 말 준비</button><button type="button" class="btn" data-go="pguide">발음 기초</button>'
+    +'<button type="button" class="btn" data-go="book">표현집 듣기</button><button type="button" class="btn" data-go="mail">메일 교정</button></div></div>';
+  view.innerHTML=h;
+}
+function startSes(extra){
+  const L=S.lang, q=queue(L); let list=[...q.due,...q.fresh];
+  if(extra){ const seen=new Set(Object.keys(S.items).filter(k=>k.startsWith(L+':')).map(k=>k.slice(L.length+1)));
+    list=allCards(L).filter(c=>!seen.has(c.key)).slice(0,3); if(!list.length){ toast('새 카드를 다 봤습니다 — 말 준비에서 내 표현을 더해 보세요'); return; } }
+  for(let i=list.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [list[i],list[j]]=[list[j],list[i]]; }
+  SES={lang:L,list,i:0,shown:false,ok:0}; vHome();
+}
+function vCard(){
+  const L=SES.lang;
+  if(SES.i>=SES.list.length){ const n=SES.list.length; SES=null; setTimeout(()=>toast('오늘 카드를 마쳤습니다 — 잘했습니다'),50); return '<div class="card"><div class="h2">끝!</div><p style="margin:0">'+n+'장을 풀었습니다. 내일 또 만나요.</p></div>'; }
+  const c=SES.list[SES.i], kind=c.kind==='t'?'용어':c.kind==='c'?'내 표현':(C.cats.find(x=>x.id===c.cat)||{}).name||'';
+  let h='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span class="tag">'+esc(kind)+'</span><span class="mut">'+(SES.i+1)+' / '+SES.list.length+'</span></div>'
+    +'<div class="mut">이 말을 '+LN[L].name+'로 하면?</div><div class="big" style="margin:6px 0 14px">'+esc(c.ko)+'</div>';
+  if(!SES.shown) h+='<button type="button" class="btn dark full" data-act="show">정답 보기</button><p class="note" style="margin:8px 0 0">먼저 소리 내어 말해 본 뒤 눌러 보세요.</p>';
+  else h+='<div style="border-top:1px solid var(--line);padding-top:12px">'+line(c.t,c.r,'',L,'sOut')+(c.tip?'<div class="note" style="margin-top:8px;background:#F2F5F8;padding:8px 10px;border-radius:10px">'+esc(c.tip)+'</div>':'')+'</div>'
+    +'<div class="grid2" style="margin-top:14px"><button type="button" class="btn bad" data-act="g0">헷갈림</button><button type="button" class="btn pri" data-act="g1">알았어요</button></div>';
+  return h+'</div>';
+}
+
+/* ─────────── 화면: 표현집 ─────────── */
+let BOOKCAT='alarm', BOOKQ='';
+function vBook(){
+  const L=S.lang, cats=[...C.cats,{id:'term',name:'용어'},{id:'mine',name:'내 표현'}];
+  let list=allCards(L).filter(c=>c.cat===BOOKCAT);
+  if(BOOKQ){ const q=BOOKQ.toLowerCase(); list=allCards(L).filter(c=>(c.ko+' '+c.t+' '+c.r).toLowerCase().includes(q)); }
+  SNIP=[];
+  let h='<input type="text" id="bq" placeholder="찾기 (한국어·외국어)" value="'+esc(BOOKQ)+'" aria-label="표현 찾기" style="margin-bottom:10px">'
+    +'<div class="chips" role="group" aria-label="상황">'+cats.map(c=>'<button type="button" data-cat="'+c.id+'" aria-pressed="'+(!BOOKQ&&c.id===BOOKCAT)+'">'+esc(c.name)+'</button>').join('')+'</div>';
+  h+='<div class="card list">'+(list.length?list.map((c,k)=>{ const s=st(L,c.key);
+    return '<div class="it"><div class="tx"><div class="ko" style="margin:0 0 4px;font-weight:700">'+esc(c.ko)+(s&&s.b>=3?' <span class="tag">익힘</span>':'')+'</div>'
+      +'<div lang="'+LN[L].attr+'" style="font-size:17px;line-height:1.45">'+esc(c.t)+'</div>'+(c.r?'<div class="roman">'+esc(c.r)+'</div>':'')+pronHTML(c.r,L)
+      +(c.tip?'<div class="note" style="margin-top:4px">'+esc(c.tip)+'</div>':'')
+      +'<div style="margin-top:8px">'+tools(c.t,L,'b'+k)+(c.kind==='c'?' <button type="button" class="btn bad" style="min-height:40px;font-size:13px" data-act="delc" data-id="'+esc(c.key.slice(2))+'">삭제</button>':'')+'</div><div id="b'+k+'"></div><div id="b'+k+'p"></div></div></div>';
+  }).join(''):'<p class="mut" style="margin:0">'+(BOOKCAT==='mine'&&!BOOKQ?'아직 내 표현이 없습니다 — 「말 준비」에서 만든 문장을 저장하면 여기에 모이고 복습 카드에도 나옵니다.':'찾는 표현이 없습니다.')+'</p>')+'</div>';
+  view.innerHTML=h;
+}
+
+/* ─────────── 화면: AI 대화 ─────────── */
+let CH=null;   /* {sc, custom, msgs:[{who,text,roman,ko,fb}], hint, end, busy, showKo} */
+function vChat(){
+  SNIP=[];
+  if(!CH){
+    view.innerHTML='<div class="card"><div class="h2">AI 회화 연습 — '+LN[S.lang].name+'</div><p class="mut" style="margin:0 0 12px">AI가 상대 역할(고객사 엔지니어·식당 직원·현지 동료·OPIc 면접관 등)을 맡습니다. 말하거나 쳐서 답하면, 답할 때마다 더 자연스러운 표현과 이유를 알려 줍니다.</p>'
+      +[['work','현장'],['daily','일상'],['opic','OPIc']].map(([g,gn])=>'<div class="mut" style="font-weight:700;margin:12px 0 6px">'+gn+'</div>'+C.scenarios.filter(s=>(s.group||'work')===g).map(s=>'<button type="button" class="btn full" style="text-align:left;height:auto;padding:12px 14px;margin-bottom:8px" data-act="sc" data-id="'+s.id+'"><div>'+esc(s.name)+'</div><div class="mut" style="font-weight:400;margin-top:2px">'+esc(s.desc)+'</div></button>').join('')).join('')
+      +'<label class="lb" for="scx">직접 상황 적기</label><textarea id="scx" style="min-height:70px" placeholder="예: 고객사 엔지니어에게 내일 PM 일정을 바꾸자고 요청한다"></textarea>'
+      +'<button type="button" class="btn dark full" style="margin-top:8px" data-act="scx">이 상황으로 시작</button></div>';
+    return;
+  }
+  const L=CH.lang;
+  let h='<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px"><div style="min-width:0"><b style="font-size:14px">'+esc(CH.title)+'</b><div class="mut" style="font-size:12px">'+LN[L].name+'</div></div>'
+    +'<div style="display:flex;gap:6px;flex:none"><button type="button" class="btn" style="min-height:36px;font-size:12px" data-act="ko" aria-pressed="'+CH.showKo+'">'+(CH.showKo?'번역 숨기기':'번역 보기')+'</button><button type="button" class="btn" style="min-height:36px;font-size:12px" data-act="endchat">끝내기</button></div></div>';
+  CH.msgs.forEach((m,k)=>{
+    if(m.who==='them'){ const i=SNIP.push({text:m.text,lang:L})-1;
+      h+='<div class="bub them"><div lang="'+LN[L].attr+'">'+esc(m.text)+'</div>'+(m.roman?'<div class="sm">'+esc(m.roman)+'</div>':'')+pronHTML(m.roman,L)+(CH.showKo&&m.ko?'<div class="sm">'+esc(m.ko)+'</div>':'')
+        +'<div style="margin-top:6px"><button type="button" class="ib" data-act="say" data-i="'+i+'" aria-label="다시 듣기">'+IC.play+'</button></div></div>';
+    } else {
+      h+='<div class="bub me"><div lang="'+LN[L].attr+'">'+esc(m.text)+'</div></div>';
+      if(m.fb&&m.fb.has){ const sc=m.fb.score|0, col=sc>=85?'var(--ok)':sc>=60?'var(--warn)':'var(--bad)';
+        h+='<div class="fb"><div style="display:flex;justify-content:space-between"><b>더 자연스럽게</b><b style="color:'+col+'">'+sc+'점</b></div><div class="better" lang="'+LN[L].attr+'">'+esc(m.fb.better)+'</div>'
+          +(m.fb.roman?'<div class="roman">'+esc(m.fb.roman)+'</div>':'')+pronHTML(m.fb.roman,L)+'<div style="margin-top:4px">'+esc(m.fb.explain_ko)+'</div><div style="margin-top:8px">'+tools(m.fb.better,L,'f'+k)+'</div><div id="f'+k+'"></div><div id="f'+k+'p"></div></div>'; }
+    }
+  });
+  if(CH.busy) h+='<div class="bub them mut">입력 중…</div>';
+  if(CH.err) h+='<div class="warnbox">'+esc(CH.err)+'</div>';
+  if(CH.end) h+='<div class="card" style="text-align:center"><b>대화가 마무리됐습니다.</b><div class="mut" style="margin:4px 0 10px">고친 표현을 「말 준비」에 저장해 복습 카드로 만들 수 있습니다.</div><button type="button" class="btn pri" data-act="endchat">다른 상황 고르기</button></div>';
+  else {
+    h+='<div class="card" style="position:sticky;bottom:76px">'
+      +(CH.showHint&&CH.hint?'<div style="background:#F2F5F8;border-radius:10px;padding:10px;margin-bottom:8px"><div class="mut" style="font-size:12px">이렇게 말해 보세요</div><div lang="'+LN[L].attr+'" style="font-weight:700">'+esc(CH.hint.text)+'</div>'+(CH.hint.roman?'<div class="roman">'+esc(CH.hint.roman)+'</div>':'')+pronHTML(CH.hint.roman,L)+'<div class="ko">'+esc(CH.hint.ko)+'</div></div>':'')
+      +'<div style="display:flex;gap:8px"><textarea id="cin" lang="'+LN[L].attr+'" style="min-height:48px;flex:1" placeholder="'+LN[L].name+'로 답하기 (마이크로 말해도 됩니다)"></textarea>'
+      +'<button type="button" class="ib pri" style="height:48px" data-act="cmic" aria-label="말해서 입력">'+IC.mic+'</button></div>'
+      +'<div class="grid2" style="margin-top:8px"><button type="button" class="btn" data-act="hint"'+(CH.hint?'':' disabled')+'>힌트</button><button type="button" class="btn pri" data-act="send"'+(CH.busy?' disabled':'')+'>보내기</button></div></div>';
+  }
+  view.innerHTML=h;
+  if(!CH.end){ const bs=view.querySelectorAll('.bub'); if(bs.length) bs[bs.length-1].scrollIntoView({block:'nearest'}); }
+}
+async function chatTurn(said){
+  const L=CH.lang;
+  if(said){ CH.msgs.push({who:'me',text:said}); }
+  CH.busy=true; CH.err=''; CH.showHint=false; vChat();
+  try{
+    const out=await ai('chat',{lang:L,scenario:CH.role,history:CH.msgs.map(m=>({who:m.who,text:m.text}))});
+    if(said){ const me=CH.msgs[CH.msgs.length-1]; me.fb=out.feedback; }
+    CH.msgs.push({who:'them',text:out.reply.text,roman:out.reply.roman,ko:out.reply.ko});
+    CH.hint=out.hint; CH.end=!!out.end;
+    S.days[TODAY]=(S.days[TODAY]||0)+1; save();
+    speak(out.reply.text,L);
+  }catch(e){ CH.err=e.message; if(said){ CH.msgs.pop(); CH.pending=said; } }
+  CH.busy=false; vChat();
+  if(CH.pending){ const t=$('#cin'); if(t){ t.value=CH.pending; } CH.pending=''; }
+}
+
+/* ─────────── 화면: 말 준비(한국어 → 현장 말) ─────────── */
+let SAY=null;
+function vSay(){
+  SNIP=[]; const L=S.lang;
+  let h='<div class="card"><div class="h2">하고 싶은 말을 한국어로</div><p class="mut" style="margin:0 0 8px">내일 현장에서 할 말을 적으면 '+LN[L].name+'로 공손한 말과 동료끼리 쓰는 말 두 가지를 만들어 줍니다.</p>'
+    +'<textarea id="sayin" placeholder="예: 부품이 오늘 오후 3시에 도착하니, 도착하면 바로 교체하겠습니다">'+esc(SAY&&SAY.ko||'')+'</textarea>'
+    +'<button type="button" class="btn pri full" style="margin-top:8px" data-act="dosay"'+(SAY&&SAY.busy?' disabled':'')+'>'+(SAY&&SAY.busy?'만드는 중…':'만들기')+'</button></div>';
+  if(SAY&&SAY.err) h+='<div class="warnbox">'+esc(SAY.err)+'</div>';
+  if(SAY&&SAY.out&&SAY.lang===L){ const o=SAY.out;
+    h+='<div class="card"><span class="tag">고객에게 (공손)</span><div style="margin-top:8px">'+line(o.polite.text,o.polite.roman,o.polite.ko,L,'y1')+'</div>'
+      +'<button type="button" class="btn full" style="margin-top:10px" data-act="keep" data-w="polite">내 표현에 저장 (복습 카드)</button></div>'
+      +'<div class="card"><span class="tag">동료끼리 (보통)</span><div style="margin-top:8px">'+line(o.plain.text,o.plain.roman,o.plain.ko,L,'y2')+'</div>'
+      +'<button type="button" class="btn full" style="margin-top:10px" data-act="keep" data-w="plain">내 표현에 저장 (복습 카드)</button></div>';
+    if(o.words&&o.words.length) h+='<div class="card"><div class="h2">핵심 낱말</div>'+o.words.map(w=>{ const i=SNIP.push({text:w.w,lang:L})-1;
+      return '<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)"><button type="button" class="ib" data-act="say" data-i="'+i+'" aria-label="듣기">'+IC.play+'</button><div><b lang="'+LN[L].attr+'">'+esc(w.w)+'</b> <span class="roman">'+esc(w.roman)+'</span>'+pronHTML(w.roman,L)+'<div class="ko" style="margin:0">'+esc(w.ko)+'</div></div></div>'; }).join('')+'</div>';
+    if(o.note_ko) h+='<div class="card note">'+esc(o.note_ko)+'</div>';
+  }
+  view.innerHTML=h;
+}
+
+/* ─────────── 화면: 메일·보고서 교정 ─────────── */
+let MAIL=null;
+function vMail(){
+  const L=S.lang;
+  let h='<div class="card"><div class="h2">메일·보고서 교정 — '+LN[L].name+'</div><p class="mut" style="margin:0 0 8px">내가 쓴 글을 붙여 넣으면 뜻은 그대로 두고 문법·낱말·말투를 고쳐, 바꾼 이유를 한국어로 알려 줍니다. 고객사 이름·설비 번호 같은 민감한 내용은 지우고 넣어 주세요.</p>'
+    +'<select id="mk" aria-label="글 종류" style="margin-bottom:8px"><option value="mail"'+(MAIL&&MAIL.kind==='report'?'':' selected')+'>메일</option><option value="report"'+(MAIL&&MAIL.kind==='report'?' selected':'')+'>서비스 보고서</option></select>'
+    +'<textarea id="min" style="min-height:160px" lang="'+LN[L].attr+'" placeholder="'+LN[L].name+'로 쓴 글을 붙여 넣으세요">'+esc(MAIL&&MAIL.text||'')+'</textarea>'
+    +'<button type="button" class="btn pri full" style="margin-top:8px" data-act="domail"'+(MAIL&&MAIL.busy?' disabled':'')+'>'+(MAIL&&MAIL.busy?'고치는 중…':'고쳐 주세요')+'</button></div>';
+  if(MAIL&&MAIL.err) h+='<div class="warnbox">'+esc(MAIL.err)+'</div>';
+  if(MAIL&&MAIL.out){ const o=MAIL.out;
+    h+='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div class="h2" style="margin:0">고친 글</div><button type="button" class="btn" style="min-height:36px;font-size:13px" data-act="copy">복사</button></div>'
+      +'<div lang="'+LN[MAIL.lang].attr+'" style="white-space:pre-wrap;margin-top:10px;line-height:1.6">'+esc(o.corrected)+'</div></div>'
+      +'<div class="card"><div class="h2">바꾼 곳</div>'+(o.changes||[]).map(c=>'<div style="padding:8px 0;border-top:1px solid var(--line);font-size:14px"><span style="color:var(--bad);text-decoration:line-through">'+esc(c.before)+'</span> → <b style="color:var(--ok)">'+esc(c.after)+'</b><div class="note">'+esc(c.why_ko)+'</div></div>').join('')
+      +'<p style="margin:10px 0 0;font-size:14px">'+esc(o.summary_ko)+'</p></div>';
+  }
+  view.innerHTML=h;
+}
+
+/* ─────────── 화면: 더보기(기록 · 설정 · 메일) ─────────── */
+function vMore(){
+  const rows=['zh','en','ja'].map(l=>{ const cs=allCards(l), kn=cs.filter(c=>{const s=st(l,c.key);return s&&s.b>=3;}).length, sn=cs.filter(c=>st(l,c.key)).length;
+    return '<div style="padding:8px 0;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;font-size:14px"><b>'+LN[l].name+'</b><span class="mut">익힘 '+kn+' · 본 카드 '+sn+' / '+cs.length+'</span></div><div class="prog" style="margin-top:6px"><i style="width:'+(cs.length?Math.round(100*kn/cs.length):0)+'%"></i></div></div>'; }).join('');
+  let cal=''; for(let k=27;k>=0;k--){ const d=addDays(TODAY,-k), n=S.days[d]||0; cal+='<i class="'+(n>=15?'l3':n>=6?'l2':n>0?'l1':'')+'" title="'+d+' · '+n+'장"></i>'; }
+  const vz=['zh','en','ja'].map(l=>LN[l].name+' '+(voiceFor(l)?'있음':'없음')).join(' · ');
+  view.innerHTML='<div class="card"><div class="grid2"><button type="button" class="btn" data-go="say">말 준비</button><button type="button" class="btn" data-go="mail">메일·보고서 교정</button><button type="button" class="btn" data-go="pguide">발음 기초</button><button type="button" class="btn" data-go="book">표현집</button></div></div>'
+    +'<div class="card"><div class="h2">내 기록</div><div style="display:flex;gap:16px;margin-bottom:10px"><div><div class="mut">연속 학습</div><b style="font-size:22px">'+streak()+'일</b></div><div><div class="mut">최근 4주 푼 카드</div><b style="font-size:22px">'+Object.keys(S.days).filter(d=>d>addDays(TODAY,-28)).reduce((a,d)=>a+S.days[d],0)+'장</b></div></div>'
+    +'<div class="cal" aria-label="최근 4주 학습량">'+cal+'</div><div style="margin-top:10px">'+rows+'</div></div>'
+    +'<div class="card"><div class="h2">설정</div><label class="lb" for="np">하루 새 카드 (표현·용어 각각)</label><select id="np">'+[2,3,5,8].map(n=>'<option'+(n===(S.newPerDay||3)?' selected':'')+'>'+n+'</option>').join('')+'</select>'
+    +'<label class="lb" for="sp"><input type="checkbox" id="sp"'+(S.showPron!==false?' checked':'')+' style="width:auto;margin-right:6px">한글 발음 보이기 (중국어·일본어)</label>'
+    +'<label class="lb" for="rt">듣기 속도</label><select id="rt">'+[[0.7,'아주 천천히'],[0.85,'천천히'],[0.9,'보통 (권장)'],[1,'원어민 속도']].map(([v,n])=>'<option value="'+v+'"'+(v===(S.rate||0.9)?' selected':'')+'>'+n+'</option>').join('')+'</select>'
+    +'<p class="note" style="margin:12px 0 0">이 기기의 음성: '+esc(vz)+' · 말하기 인식 '+(SR?'가능':'불가 — Chrome·Safari 로 여세요')+'<br>학습 기록: '+(serverOK?'서버에 저장 (다른 기기에서도 이어짐)':'이 기기에만 저장')+(ME?' · '+esc(ME):'')+'</p></div>'
+    +'<div class="card note">말하기 점수는 음성 인식이 알아들은 글자를 정답과 견준 참고 점수입니다. AI 대화·말 준비·메일 교정에는 입력한 문장만 전송되며, 회사 자료는 보내지 않습니다.</div>'
+    +'<a class="btn full" href="../" style="display:flex;align-items:center;justify-content:center;text-decoration:none">대시보드로</a>';
+}
+
+/* ─────────── 화면: OPIc 연습 ───────────
+   문제 듣기 → 말로 답하기(연속 받아쓰기 · 시간 잼) → AI 가 «받아 적은 글 + 걸린 시간»으로 예상 등급·교정·모범 답안.
+   ⚠ 발음·억양은 글로 판단할 수 없다 — 결과에 그렇게 적는다. 실제 시험 문항이 아니라 형식을 따른 연습 문제다. */
+let OP=null, OPTYPE='', OTICK=null;
+const OLV=['IM1','IM2','IM3','IH','AL'];
+function vOpic(){
+  SNIP=[]; const L=S.lang;
+  if(!OP){
+    const log=(S.opicLog||[]).filter(x=>x.lang===L).slice(-5).reverse();
+    view.innerHTML='<div class="card"><div class="h2">OPIc 연습 — '+LN[L].name+'</div>'
+      +'<p class="mut" style="margin:0 0 10px">문제를 듣고 말로 답하면, 받아 적은 답과 말한 시간으로 예상 등급·고칠 점·목표 등급 모범 답안을 알려 줍니다. 실제 시험처럼 문제는 먼저 «소리로» 듣습니다.</p>'
+      +'<label class="lb" for="otg">목표 등급</label><select id="otg">'+OLV.map(v=>'<option'+(v===(S.opicTarget||'IH')?' selected':'')+'>'+v+'</option>').join('')+'</select>'
+      +'<div class="chips" role="group" aria-label="문제 유형" style="margin-top:12px">'+Object.entries(C.opicTypes).map(([k,n])=>'<button type="button" data-act="otype" data-id="'+k+'" aria-pressed="'+(OPTYPE===k)+'">'+esc(n)+'</button>').join('')+'</div>'
+      +'<button type="button" class="btn pri full" data-act="orand">'+(OPTYPE?esc(C.opicTypes[OPTYPE])+' ':'')+'무작위 문제</button></div>'
+      +'<div class="card list">'+C.opic.filter(q=>!OPTYPE||q.type===OPTYPE).map(q=>{ const last=(S.opicLog||[]).filter(x=>x.q===q.id&&x.lang===L).slice(-1)[0];
+        return '<div class="it"><div class="tx"><span class="tag">'+esc(C.opicTypes[q.type])+'</span>'+(last?' <span class="tag" style="background:#FFF4E5;color:#7A3E00">최근 '+esc(last.level)+'</span>':'')+'<div style="margin-top:6px;font-size:14px">'+esc(q.ko)+'</div></div><button type="button" class="btn" style="flex:none" data-act="oq" data-id="'+q.id+'">풀기</button></div>'; }).join('')+'</div>'
+      +(log.length?'<div class="card"><div class="h2">최근 결과</div>'+log.map(x=>'<div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line);font-size:14px"><span>'+esc(x.d)+' · '+esc((C.opic.find(q=>q.id===x.q)||{}).ko||'')+'</span><b>'+esc(x.level)+'</b></div>').join('')+'</div>':'')
+      +'<div class="card note">OPIc 형식(자기소개·묘사·습관·과거 경험·롤플레이·비교·의견)을 따른 연습 문제이며 실제 시험 문항이 아닙니다. 예상 등급은 받아 적은 글 기준이라 발음·억양은 반영되지 않습니다.</div>';
+    return;
+  }
+  const q=C.opic.find(x=>x.id===OP.q), QL=OP.lang;
+  let h='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><span class="tag">'+esc(C.opicTypes[q.type])+'</span><button type="button" class="btn" style="min-height:36px;font-size:13px" data-act="oback">다른 문제</button></div>'
+    +'<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button type="button" class="btn dark" data-act="oplay">'+IC.play.replace('currentColor','#fff')+' 문제 듣기</button>'
+    +'<button type="button" class="btn" data-act="otext" aria-pressed="'+!!OP.showText+'">'+(OP.showText?'문제 글 숨기기':'문제 글 보기')+'</button>'
+    +'<button type="button" class="btn" data-act="oko" aria-pressed="'+!!OP.showKo+'">'+(OP.showKo?'뜻 숨기기':'뜻 보기')+'</button></div>'
+    +(OP.showText?'<div lang="'+LN[QL].attr+'" style="margin-top:10px;font-size:16px;line-height:1.5">'+esc(q[QL])+'</div>':'')
+    +(OP.showKo?'<div class="ko">'+esc(q.ko)+'</div>':'')+'</div>';
+  if(!OP.out){
+    const t=OP.sec|0;
+    h+='<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>내 답변</b><span class="mut" id="otime">'+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+' / 목표 '+(S.opicTarget==='AL'?'1:30~2:00':S.opicTarget==='IH'?'1:10~1:40':'0:50~1:20')+'</span></div>'
+      +'<button type="button" class="rec-big'+(OP.rec?'':' go')+'" style="margin-top:10px" data-act="orec">'+(OP.rec?'■ 그만 말하기':'● 말로 답하기')+'</button>'
+      +'<textarea id="oans" lang="'+LN[QL].attr+'" style="margin-top:10px;min-height:150px" placeholder="말하면 여기에 받아 적힙니다. 직접 쳐서 답해도 됩니다.">'+esc(OP.ans)+'</textarea>'
+      +'<p class="note" style="margin:6px 0 0">음성 인식이 잘못 받아 적은 곳은 고쳐서 보내도 됩니다. 실제 시험처럼 멈추지 말고 이어서 말해 보세요.</p>'
+      +(OP.err?'<div class="warnbox" style="margin-top:8px">'+esc(OP.err)+'</div>':'')
+      +'<button type="button" class="btn pri full" style="margin-top:10px" data-act="osend"'+(OP.busy||OP.rec?' disabled':'')+'>'+(OP.busy?'채점하는 중…':'채점받기 (목표 '+esc(S.opicTarget||'IH')+')')+'</button></div>';
+  } else {
+    const o=OP.out, sc=o.scores||{};
+    const bar=(n,v)=>'<div class="bar"><span>'+n+'</span><div class="prog"><i style="width:'+Math.max(0,Math.min(100,v|0))+'%"></i></div><b>'+(v|0)+'</b></div>';
+    h+='<div class="card"><div style="display:flex;gap:16px;align-items:center"><div><div class="mut">예상 등급</div><div class="lvl">'+esc(o.level)+'</div></div><div style="flex:1;font-size:14px">'+esc(o.level_ko)+'</div></div>'
+      +bar('과제 수행',sc.task)+bar('문법',sc.grammar)+bar('어휘',sc.vocab)+bar('구성',sc.structure)+bar('분량',sc.length)
+      +'<p class="note" style="margin:8px 0 0">받아 적은 글과 말한 시간('+(OP.sec|0)+'초) 기준입니다 — 발음·억양은 반영되지 않습니다.</p></div>';
+    if((o.good_ko||[]).length) h+='<div class="card"><div class="h2">잘한 점</div><ul style="margin:0;padding-left:18px">'+o.good_ko.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>';
+    if((o.fixes||[]).length) h+='<div class="card"><div class="h2">고칠 점</div>'+o.fixes.map(c=>'<div style="padding:8px 0;border-top:1px solid var(--line);font-size:14px"><span lang="'+LN[QL].attr+'" style="color:var(--bad);text-decoration:line-through">'+esc(c.before)+'</span> → <b lang="'+LN[QL].attr+'" style="color:var(--ok)">'+esc(c.after)+'</b><div class="note">'+esc(c.why_ko)+'</div></div>').join('')+'</div>';
+    h+='<div class="card"><span class="tag">모범 답안 · '+esc(S.opicTarget||'IH')+'</span><div style="margin-top:8px">'+line(o.model.text,o.model.roman,o.model.ko,QL,'om')+'</div>'
+      +'<button type="button" class="btn full" style="margin-top:10px" data-act="okeep">모범 답안을 내 표현에 저장</button></div>';
+    if((o.phrases||[]).length) h+='<div class="card"><div class="h2">써먹을 표현</div>'+o.phrases.map(w=>{ const i=SNIP.push({text:w.w,lang:QL})-1;
+      return '<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)"><button type="button" class="ib" data-act="say" data-i="'+i+'" aria-label="듣기">'+IC.play+'</button><div><b lang="'+LN[QL].attr+'">'+esc(w.w)+'</b> <span class="roman">'+esc(w.roman)+'</span>'+pronHTML(w.roman,QL)+'<div class="ko" style="margin:0">'+esc(w.ko)+'</div></div></div>'; }).join('')+'</div>';
+    if(o.next_ko) h+='<div class="card"><b>다음에는</b><p style="margin:6px 0 0">'+esc(o.next_ko)+'</p></div>';
+    h+='<div class="grid2"><button type="button" class="btn" data-act="oagain">같은 문제 다시</button><button type="button" class="btn pri" data-act="orand">다음 문제</button></div>';
+  }
+  view.innerHTML=h;
+}
+/* 연속 받아쓰기 — 브라우저가 침묵에 끊으면 다시 켠다(사람이 멈출 때까지). 최대 3분. */
+let RC=null;
+function recStart(){
+  if(!SR){ OP.err=srErr(new Error('nosr')); return vOpic(); }
+  try{ speechSynthesis.cancel(); }catch(e){}
+  const base=(OP.ans||'').trim(), sep=OP.lang==='en'?' ':'';
+  RC={on:true,fin:base,t0:Date.now()-((OP.sec|0)*1000)}; OP.rec=true; OP.err='';
+  const run=()=>{ const r=new SR(); RC.r=r; r.lang=LN[OP.lang].code; r.continuous=true; r.interimResults=true;
+    r.onresult=e=>{ let mid=''; for(let i=e.resultIndex||0;i<e.results.length;i++){ const t=e.results[i][0].transcript; if(e.results[i].isFinal) RC.fin+=(RC.fin?sep:'')+t.trim(); else mid+=t; }
+      OP.ans=RC.fin+(mid?(RC.fin?sep:'')+mid.trim():''); const ta=$('#oans'); if(ta) ta.value=OP.ans; };
+    r.onerror=e=>{ if(/not-allowed|service-not-allowed/.test(e.error)){ OP.err=srErr(new Error(e.error)); recStop(); } };
+    r.onend=()=>{ if(RC&&RC.on&&RC.r===r) setTimeout(()=>{ if(RC&&RC.on) try{ run(); }catch(x){} },150); };
+    try{ r.start(); }catch(x){} };
+  run();
+  clearInterval(OTICK); OTICK=setInterval(()=>{ if(!RC) return; OP.sec=Math.round((Date.now()-RC.t0)/1000); const el=$('#otime'); if(el) el.textContent=el.textContent.replace(/^\d+:\d\d/,Math.floor(OP.sec/60)+':'+String(OP.sec%60).padStart(2,'0')); if(OP.sec>=180) recStop(); },500);
+  vOpic();
+}
+function recStop(){
+  clearInterval(OTICK);
+  if(RC){ RC.on=false; try{ RC.r&&RC.r.stop(); }catch(e){} OP.sec=Math.round((Date.now()-RC.t0)/1000); OP.ans=RC.fin||OP.ans; RC=null; }
+  if(OP){ OP.rec=false; if(PAGE==='opic') vOpic(); }
+}
+async function opicSend(){
+  const ta=$('#oans'); if(ta) OP.ans=ta.value;
+  if(!(OP.ans||'').trim()){ toast('말하거나 적어서 답해 주세요'); return; }
+  const q=C.opic.find(x=>x.id===OP.q);
+  OP.busy=true; OP.err=''; vOpic();
+  try{
+    OP.out=await ai('opic',{lang:OP.lang,target:S.opicTarget||'IH',question:q[OP.lang],answer:OP.ans,seconds:OP.sec|0});
+    S.opicLog=(S.opicLog||[]).concat([{d:TODAY,q:q.id,lang:OP.lang,level:OP.out.level}]).slice(-60);
+    S.days[TODAY]=(S.days[TODAY]||0)+1; save();
+  }catch(e){ OP.err=e.message; }
+  OP.busy=false; if(PAGE==='opic') vOpic();
+}
+
+/* ─────────── 화면: 발음 기초 ─────────── */
+function vGuide(){
+  SNIP=[]; const L=S.lang, G=(C.pronGuide||{})[L]||[];
+  view.innerHTML='<div class="card"><div class="h2">발음 기초 — '+LN[L].name+'</div><p class="mut" style="margin:0">한국어 화자가 자주 틀리는 소리만 모았습니다. 예시를 듣고 따라 말해 보세요.'+(L==='zh'?' 한글 발음의 숫자는 성조(1~4)이고, 색으로도 구분합니다.':'')+'</p></div>'
+    +G.map((g,k)=>'<div class="card"><b>'+esc(g.t)+'</b><p style="margin:6px 0 10px;font-size:14px;line-height:1.6">'+esc(g.d)+'</p>'
+      +'<div lang="'+LN[L].attr+'" style="font-size:20px;font-weight:700">'+esc(g.ex)+'</div>'+(g.exp?'<div class="roman">'+esc(g.exp)+'</div>'+pronHTML(L==='en'?'':g.exp,L):'')
+      +'<div style="margin-top:8px">'+tools(g.ex,L,'g'+k)+'</div><div id="g'+k+'"></div><div id="g'+k+'p"></div></div>').join('');
+}
+
+/* ─────────── 라우팅 · 이벤트 ─────────── */
+let PAGE='home';
+const RENDER={home:vHome,book:vBook,chat:vChat,say:vSay,mail:vMail,more:vMore,opic:vOpic,pguide:vGuide};
+function go(p){ PAGE=RENDER[p]?p:'home'; try{ speechSynthesis.cancel(); }catch(e){} if(OP&&OP.rec) recStop();
+  document.querySelectorAll('#nav button').forEach(b=>{ const on=b.dataset.go===PAGE||(/^(mail|say|pguide)$/.test(PAGE)&&b.dataset.go==='more'); on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'); });
+  render(); window.scrollTo(0,0); }
+function render(){
+  $('#today').textContent=new Date().toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'long'});
+  $('#streak').innerHTML=IC.fire+'<span>'+streak()+'일 연속</span>';
+  document.querySelectorAll('#langs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===S.lang)));
+  if(PAGE!=='book') SNIP=[];
+  RENDER[PAGE]();
+}
+document.addEventListener('click',async ev=>{
+  const g=ev.target.closest('[data-go]'); if(g){ go(g.dataset.go); return; }
+  const lb=ev.target.closest('[data-lang]'); if(lb){ S.lang=lb.dataset.lang; save(); if(SES&&SES.lang!==S.lang) SES=null; render(); return; }
+  const ct=ev.target.closest('[data-cat]'); if(ct){ BOOKCAT=ct.dataset.cat; BOOKQ=''; vBook(); return; }
+  const b=ev.target.closest('[data-act]'); if(!b) return;
+  const a=b.dataset.act, sn=SNIP[+b.dataset.i];
+  if(a==='say'&&sn) return speak(sn.text,sn.lang);
+  if(a==='slow'&&sn) return speak(sn.text,sn.lang,0.6);
+  if(a==='rec'&&sn) return practice(b,sn.text,sn.lang,document.getElementById(b.dataset.out));
+  if(a==='pron'&&sn) return pronAI(b,sn.text,sn.lang,document.getElementById(b.dataset.out));
+  if(a==='oq'||a==='orand'){ let q=C.opic.find(x=>x.id===b.dataset.id);
+    if(a==='orand'){ const pool=C.opic.filter(x=>!OPTYPE||x.type===OPTYPE); q=pool[Math.floor(Math.random()*pool.length)]; }
+    OP={q:q.id,lang:S.lang,ans:'',sec:0,showText:false,showKo:false}; vOpic(); speak(q[OP.lang],OP.lang); return; }
+  if(a==='otype'){ OPTYPE=b.dataset.id===OPTYPE?'':b.dataset.id; return vOpic(); }
+  if(a==='oplay'){ const q=C.opic.find(x=>x.id===OP.q); return speak(q[OP.lang],OP.lang); }
+  if(a==='otext'){ OP.showText=!OP.showText; return vOpic(); }
+  if(a==='oko'){ OP.showKo=!OP.showKo; return vOpic(); }
+  if(a==='orec'){ return OP.rec?recStop():recStart(); }
+  if(a==='osend') return opicSend();
+  if(a==='okeep'){ const o=OP.out.model; S.custom=S.custom||[]; if(S.custom.some(c=>c.lang===OP.lang&&c.t===o.text)){ toast('이미 저장했습니다'); return; }
+    S.custom.push({id:Date.now().toString(36),lang:OP.lang,ko:o.ko,t:o.text,r:o.roman}); save(); toast('내 표현에 저장했습니다'); return; }
+  if(a==='oagain'){ OP.out=null; OP.ans=''; OP.sec=0; return vOpic(); }
+  if(a==='oback'){ if(OP&&OP.rec) recStop(); OP=null; return vOpic(); }
+  if(a==='start') return startSes(false);
+  if(a==='extra') return startSes(true);
+  if(a==='show'){ SES.shown=true; vHome(); const c=SES.list[SES.i]; speak(c.t,SES.lang); return; }
+  if(a==='g0'||a==='g1'){ const c=SES.list[SES.i]; grade(SES.lang,c.key,a==='g1'); if(a==='g0') SES.list.push(c); SES.i++; SES.shown=false; render(); return; }
+  if(a==='delc'){ if(!confirm('이 표현을 지울까요? 복습 기록도 함께 지워집니다.')) return; S.custom=S.custom.filter(c=>c.id!==b.dataset.id); Object.keys(S.items).forEach(k=>{ if(k.endsWith(':c:'+b.dataset.id)) delete S.items[k]; }); save(); vBook(); return; }
+  if(a==='sc'||a==='scx'){
+    let s=C.scenarios.find(x=>x.id===b.dataset.id), title, role;
+    if(a==='scx'){ const t=$('#scx').value.trim(); if(!t){ toast('상황을 적어 주세요'); return; } title=t.slice(0,40); role='The other person in this situation (written in Korean by the learner): '+t; }
+    else { title=s.name; role=s.role; }
+    CH={lang:S.lang,title,role,msgs:[],hint:null,end:false,busy:false,showKo:true}; return chatTurn('');
+  }
+  if(a==='ko'){ CH.showKo=!CH.showKo; return vChat(); }
+  if(a==='hint'){ CH.showHint=!CH.showHint; return vChat(); }
+  if(a==='endchat'){ CH=null; return vChat(); }
+  if(a==='send'){ const t=$('#cin').value.trim(); if(!t){ toast('답을 말하거나 적어 주세요'); return; } return chatTurn(t); }
+  if(a==='cmic'){ if(b.classList.contains('rec')){ try{ REC&&REC.stop(); }catch(e){} return; }
+    b.classList.add('rec'); try{ const al=await listen(CH.lang); if(al[0]) $('#cin').value=al[0]; else toast('소리가 들리지 않았습니다'); }catch(e){ toast(srErr(e)); } finally{ b.classList.remove('rec'); } return; }
+  if(a==='dosay'){ const t=$('#sayin').value.trim(); if(!t){ toast('하고 싶은 말을 적어 주세요'); return; }
+    SAY={ko:t,lang:S.lang,busy:true}; vSay();
+    try{ SAY.out=await ai('say',{lang:S.lang,ko:t}); S.days[TODAY]=(S.days[TODAY]||0)+1; save(); }catch(e){ SAY.err=e.message; }
+    SAY.busy=false; if(PAGE==='say') vSay(); return; }
+  if(a==='keep'){ const o=SAY.out[b.dataset.w]; S.custom=S.custom||[]; if(S.custom.some(c=>c.lang===SAY.lang&&c.t===o.text)){ toast('이미 저장한 표현입니다'); return; }
+    S.custom.push({id:Date.now().toString(36),lang:SAY.lang,ko:SAY.ko,t:o.text,r:o.roman}); save(); toast('내 표현에 저장했습니다 — 내일부터 복습 카드로 나옵니다'); return; }
+  if(a==='domail'){ const t=$('#min').value.trim(); if(!t){ toast('고칠 글을 붙여 넣어 주세요'); return; }
+    MAIL={text:t,kind:$('#mk').value,lang:S.lang,busy:true}; vMail();
+    try{ MAIL.out=await ai('correct',{lang:MAIL.lang,kind:MAIL.kind,text:t}); }catch(e){ MAIL.err=e.message; }
+    MAIL.busy=false; if(PAGE==='mail') vMail(); return; }
+  if(a==='copy'){ try{ await navigator.clipboard.writeText(MAIL.out.corrected); toast('복사했습니다'); }catch(e){ toast('복사하지 못했습니다 — 글을 길게 눌러 복사해 주세요'); } return; }
+});
+document.addEventListener('input',ev=>{ if(ev.target.id==='oans'&&OP){ OP.ans=ev.target.value; if(RC) RC.fin=ev.target.value; } if(ev.target.id==='bq'){ BOOKQ=ev.target.value.trim(); const pos=ev.target.selectionStart; vBook(); const q=$('#bq'); q.focus(); try{ q.setSelectionRange(pos,pos); }catch(e){} } });
+document.addEventListener('change',ev=>{
+  if(ev.target.id==='np'){ S.newPerDay=+ev.target.value; save(); }
+  if(ev.target.id==='rt'){ S.rate=+ev.target.value; save(); }
+  if(ev.target.id==='sp'){ S.showPron=ev.target.checked; save(); }
+  if(ev.target.id==='otg'){ S.opicTarget=ev.target.value; save(); }
+});
+
+(async function boot(){
+  view.innerHTML='<div class="card mut">불러오는 중…</div>';
+  await GST.authReady();
+  await loadAll();
+  const p=new URLSearchParams(location.search).get('p'); go(p&&RENDER[p]?p:'home');
+})();
+</script>
+</body>
+</html>
