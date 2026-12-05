@@ -28,6 +28,24 @@ is(C.phrases.every(p => C.cats.some(c => c.id === p.cat)), '표현의 상황 분
 const simp = /[们这么说时间设备问题样确认联络报价单检压门过]/;
 is(![...C.phrases, ...C.terms].some(x => simp.test(x.zh)), '중국어는 번체(대만) — 간체 글자가 없다');
 is(C.scenarios.length >= 5 && C.scenarios.every(s => s.name && s.desc && s.role), 'AI 대화 상황 ' + C.scenarios.length + '개 (이름·설명·역할)');
+is(['work', 'daily', 'opic'].every(g => C.scenarios.some(s => s.group === g)), '회화 상황이 현장·일상·OPIc 세 묶음');
+is(C.phrases.filter(p => p.cat === 'daily').length >= 8 && C.phrases.filter(p => p.cat === 'opic').length >= 6, '일상 대화 · OPIc 연결 표현');
+is(C.opic.length >= 12 && C.opic.every(q => q.ko && q.en && q.zh && q.ja && C.opicTypes[q.type]), 'OPIc 연습 문제 ' + C.opic.length + '개 — 세 언어 + 유형');
+is(['zh', 'ja', 'en'].every(l => (C.pronGuide[l] || []).length >= 5), '발음 기초 — 세 언어');
+
+console.log('[1b] 한글 발음 변환(pron.js)');
+const pbox = { window: {}, module: { exports: {} } }; vm.runInNewContext(fs.readFileSync(ROOT + '/lingo/pron.js', 'utf8'), pbox);
+const P = pbox.module.exports;
+const zj = s => P.zhToHangul(s).map(x => x.raw != null ? x.raw : x.h + (x.t || '')).join('');
+is(zj('Nín hǎo') === '닌2 하오3', '병음 → 한글 + 성조 (Nín hǎo → 닌2 하오3)');
+is(zj('dàngāo') === '단4가오1', '음절 나누기 — dàngāo = dàn·gāo (모음으로 시작하는 쪽을 피한다)');
+is(zj('shì zhī rì zì') === '스4 즈1 르4 쯔4', 'zh·ch·sh·r·z 뒤의 i 는 «으»');
+is(zj('qù nǚ yuè') === '취4 뉘3 위에4', 'j·q·x 뒤 u = ü · nǚ · yue');
+is(zj('Wǒmen xiān jiǎnchá MFC') === '워3먼 시엔1 지엔3차2 MFC', '병음이 아닌 낱말(MFC)은 그대로');
+is(P.jaToHangul('kitte') === '킷테' && P.jaToHangul('Tōkyō') === '토ー쿄ー' && P.jaToHangul('shinbun') === '심분', '로마자 → 한글 — 촉음 · 장음 · ん(b 앞 ㅁ)');
+is(P.jaToHangul('tsukue, sushi, chotto') === '쓰쿠에, 스시, 촛토', 'つ 쓰 · す 스 · ちょ 초');
+const allPy = [...C.phrases, ...C.terms].filter(x => !P.zhToHangul(x.zhp).some(y => y.h));
+is(allPy.length === 0, '기본 표현·용어의 병음이 전부 한글로 바뀐다' + (allPy.length ? ' → ' + allPy.map(x => x.id).join(',') : ''));
 
 const MIME = { '.js':'text/javascript', '.css':'text/css', '.html':'text/html' };
 const srv = http.createServer((rq, rs) => { let u = decodeURIComponent(rq.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html';
@@ -69,6 +87,10 @@ const OUT = {
     feedback: b.history.some(h => h.who === 'me') ? { has:true, better:'需要停機大約兩個小時，方便嗎？', roman:'x', explain_ko:'「關機」 대신 「停機」를 씁니다.', score:72 } : { has:false, better:'', roman:'', explain_ko:'', score:0 },
     hint:{ text:'大約兩個小時。', roman:'Dàyuē liǎng ge xiǎoshí.', ko:'약 두 시간입니다.' }, end:false }),
   say: () => ({ polite:{ text:'零件下午三點到貨。', roman:'Língjiàn xiàwǔ sān diǎn dàohuò.', ko:'부품은 오후 3시에 도착합니다.' }, plain:{ text:'零件三點到。', roman:'p', ko:'부품 3시 도착.' }, words:[{ w:'到貨', roman:'dàohuò', ko:'입고' }], note_ko:'' }),
+  pron: () => ({ hangul:'워3 야오4 팅2지1', parts:[{ seg:'停機', hangul:'팅2지1', tip_ko:'2성은 아래에서 위로' }], tips_ko:['4성은 위에서 뚝'] }),
+  opic: () => ({ level:'IM2', level_ko:'문단 수준으로 이어 말하지만 과거 시제가 흔들립니다.', scores:{ task:80, grammar:60, vocab:65, structure:55, length:70 }, good_ko:['질문에 바로 답했습니다'],
+    fixes:[{ before:'I go park yesterday', after:'I went to the park yesterday', why_ko:'과거 시제' }], model:{ text:'Well, let me tell you about the park near my home.', roman:'', ko:'음, 집 근처 공원 이야기를 할게요.' },
+    phrases:[{ w:'let me tell you about', roman:'', ko:'~에 대해 말해 볼게요' }], next_ko:'과거 이야기는 처음부터 과거형으로.' }),
   correct: () => ({ corrected:'Dear team,\nWe replaced the nozzle cover.', changes:[{ before:'We was replace', after:'We replaced', why_ko:'과거형' }], summary_ko:'시제를 주의하세요.' }),
 };
 
@@ -145,7 +167,7 @@ AI.mode = 'limit';
 await pg.fill('#cin', '好。'); await pg.click('[data-act="send"]'); await pg.waitForTimeout(400);
 is(/오늘 AI 사용 한도/.test(await text(pg)) && await pg.inputValue('#cin') === '好。', '한도 오류는 한국어로 말하고, 친 말은 칸에 되돌린다');
 AI.mode = 'ok';
-await pg.click('[data-go="say"]'); await pg.fill('#sayin', '부품이 오후 3시에 도착합니다'); await pg.click('[data-act="dosay"]'); await pg.waitForTimeout(400);
+await pg.click('[data-go="more"]'); await pg.click('[data-go="say"]'); await pg.fill('#sayin', '부품이 오후 3시에 도착합니다'); await pg.click('[data-act="dosay"]'); await pg.waitForTimeout(400);
 is(/零件下午三點到貨/.test(await text(pg)) && /到貨/.test(await text(pg)), '말 준비 — 공손한 말 · 핵심 낱말');
 await pg.click('[data-act="keep"][data-w="polite"]'); await pg.waitForTimeout(50);
 st = await S(pg);
@@ -158,6 +180,48 @@ c0 = AI.calls[AI.calls.length - 1];
 is(c0.op === 'correct' && c0.body.lang === 'en' && c0.body.kind === 'mail', 'correct — 언어 · 종류를 보낸다');
 is(/We replaced the nozzle cover/.test(await text(pg)) && /과거형/.test(await text(pg)), '고친 글 · 바꾼 곳 · 이유');
 is(pe.length === 0, 'JS 에러 0' + (pe.length ? ' → ' + pe[0] : ''));
+await ctx.close();
+
+console.log('[4b] 발음 · OPIc · 발음 기초');
+ctx = await mkCtx(); pg = await ctx.newPage(); const pe2 = []; pg.on('pageerror', e => pe2.push(e.message));
+await pg.goto(BASE + '/lingo/', { waitUntil:'domcontentloaded' }); await pg.waitForTimeout(1200);
+await pg.click('[data-go="book"]'); await pg.click('[data-cat="ok"]'); await pg.waitForTimeout(100);
+const prh = await pg.evaluate(() => (document.querySelector('#view .pr') || {}).innerHTML || '');
+is(/<sup>2<\/sup>/.test(prh) && /class="t4"/.test(prh), '표현집 — 병음 밑에 한글 발음(성조 숫자 + 색)');
+await pg.click('[data-act="pron"][data-i="0"]'); await pg.waitForTimeout(300);
+let c1 = AI.calls[AI.calls.length - 1];
+is(c1.op === 'pron' && c1.body.lang === 'zh' && c1.body.text.length > 0, '「발음 자세히」 → AI pron (언어 · 문장)');
+is(/팅2지1/.test(await pg.evaluate(() => document.getElementById('b0p').innerText)), '발음 풀이(끊어 읽기 · 팁)가 그 문장 밑에');
+await pg.click('[data-act="pron"][data-i="0"]'); await pg.waitForTimeout(100);
+is(await pg.evaluate(() => document.getElementById('b0p').innerHTML === ''), '한 번 더 누르면 접는다');
+await pg.click('[data-lang="ja"]'); await pg.waitForTimeout(100);
+is(/[가-힣]/.test(await pg.evaluate(() => (document.querySelector('#view .pr') || {}).textContent || '')), '일본어도 로마자 밑에 한글 발음');
+await pg.click('[data-go="more"]'); await pg.click('#sp'); await pg.click('[data-go="book"]'); await pg.waitForTimeout(100);
+is(!(await pg.$('#view .pr')), '설정에서 끄면 한글 발음이 숨는다');
+await pg.click('[data-lang="en"]'); await pg.click('[data-go="opic"]'); await pg.waitForTimeout(100);
+await pg.selectOption('#otg', 'AL'); await pg.click('[data-act="otype"][data-id="past"]'); await pg.click('[data-act="orand"]'); await pg.waitForTimeout(150);
+const qid = await pg.evaluate(() => OP.q);
+sp = await pg.evaluate(() => window.__SPOKE.slice(-1)[0]);
+is(/^q0[78]$/.test(qid) && sp && sp.lang === 'en-US', '유형 «과거 경험»의 무작위 문제 · 문제를 소리로 읽어 준다 (' + qid + ')');
+is(!/memorable|problem while/.test(await text(pg)), '문제 글은 처음에 숨겨 둔다(실제 시험처럼 듣기부터)');
+await pg.evaluate(() => { window.__HEAR = ['I go park yesterday with my family']; });
+await pg.click('[data-act="orec"]'); await pg.waitForTimeout(250);
+is(/그만 말하기/.test(await text(pg)), '말하는 동안 «그만 말하기»');
+await pg.click('[data-act="orec"]'); await pg.waitForTimeout(100);
+is(/I go park yesterday/.test(await pg.inputValue('#oans')), '말한 내용이 답 칸에 받아 적힌다');
+await pg.evaluate(() => { OP.sec = 75; });
+await pg.click('[data-act="osend"]'); await pg.waitForTimeout(400);
+c1 = AI.calls[AI.calls.length - 1];
+is(c1.op === 'opic' && c1.body.target === 'AL' && c1.body.seconds === 75 && /I go park/.test(c1.body.answer) && /trip|traveling/.test(c1.body.question), 'opic — 목표 등급 · 말한 시간 · 답 · 문제(그 언어)');
+const ot = await text(pg);
+is(/IM2/.test(ot) && /과거 시제/.test(ot) && /let me tell you about the park/.test(ot) && /발음·억양은 반영되지 않습니다/.test(ot), '예상 등급 · 고칠 점 · 모범 답안 · «발음은 반영 안 됨»');
+st = await S(pg);
+is(st.opicLog.length === 1 && st.opicLog[0].level === 'IM2' && st.opicLog[0].q === qid, 'OPIc 결과를 기록한다');
+await pg.click('[data-act="okeep"]'); await pg.waitForTimeout(50);
+is((await S(pg)).custom.some(c => /let me tell you/.test(c.t)), '모범 답안을 내 표현(복습 카드)에 저장');
+await pg.click('[data-go="more"]'); await pg.click('[data-go="pguide"]'); await pg.click('[data-lang="zh"]'); await pg.waitForTimeout(100);
+is(/성조 4개/.test(await text(pg)) && (await pg.$$('#view .card')).length >= 6, '발음 기초 — 중국어 성조부터');
+is(pe2.length === 0, 'JS 에러 0' + (pe2.length ? ' → ' + pe2[0] : ''));
 await ctx.close();
 
 console.log('[5] 서버 표 없음 · 음성 인식 없는 브라우저');

@@ -10,10 +10,12 @@ window.LINGO = {
     { id: 'alarm', name: '알람·고장 설명' },
     { id: 'ok',    name: '작업 승인·일정' },
     { id: 'safe',  name: '안전·출입' },
-    { id: 'cause', name: '원인·조치 설명' },
+    { id: 'cause', group: 'work', name: '원인·조치 설명' },
     { id: 'done',  name: '결과 보고' },
     { id: 'part',  name: '부품·견적' },
-    { id: 'sorry', name: '양해·되묻기' }
+    { id: 'sorry', name: '양해·되묻기' },
+    { id: 'daily', name: '일상 대화' },
+    { id: 'opic',  name: 'OPIc 연결 표현' }
   ],
   phrases: [
     { id: 'g1', cat: 'greet', ko: '안녕하세요, GST 서비스 엔지니어입니다.', zh: '您好，我是GST的服務工程師。', zhp: 'Nín hǎo, wǒ shì GST de fúwù gōngchéngshī.', en: "Hello, I'm a service engineer from GST.", ja: 'こんにちは、GSTのサービスエンジニアです。', jar: 'Konnichiwa, GST no sābisu enjinia desu.' },
@@ -55,7 +57,27 @@ window.LINGO = {
     { id: 'x1', cat: 'sorry', ko: '오래 기다리게 해서 죄송합니다.', zh: '不好意思，讓您久等了。', zhp: 'Bù hǎoyìsi, ràng nín jiǔ děng le.', en: 'Sorry to keep you waiting.', ja: 'お待たせして申し訳ありません。', jar: 'Omatase shite mōshiwake arimasen.' },
     { id: 'x2', cat: 'sorry', ko: '다시 한 번 말씀해 주시겠어요?', zh: '可以請您再說一次嗎？', zhp: 'Kěyǐ qǐng nín zài shuō yí cì ma?', en: 'Could you say that again, please?', ja: 'もう一度おっしゃっていただけますか。', jar: 'Mō ichido osshatte itadakemasu ka.' },
     { id: 'x3', cat: 'sorry', ko: '조금만 천천히 말씀해 주세요.', zh: '可以請您說慢一點嗎？', zhp: 'Kěyǐ qǐng nín shuō màn yìdiǎn ma?', en: 'Could you speak a little more slowly?', ja: 'もう少しゆっくり話していただけますか。', jar: 'Mō sukoshi yukkuri hanashite itadakemasu ka.' },
-    { id: 'x4', cat: 'sorry', ko: '확인하고 바로 연락드리겠습니다.', zh: '我確認之後馬上跟您聯絡。', zhp: 'Wǒ quèrèn zhīhòu mǎshàng gēn nín liánluò.', en: "I'll check and get back to you right away.", ja: '確認してすぐにご連絡します。', jar: 'Kakunin shite sugu ni go-renraku shimasu.' }
+    { id: 'x4', cat: 'sorry', ko: '확인하고 바로 연락드리겠습니다.', zh: '我確認之後馬上跟您聯絡。', zhp: 'Wǒ quèrèn zhīhòu mǎshàng gēn nín liánluò.', en: "I'll check and get back to you right away.", ja: '確認してすぐにご連絡します。', jar: 'Kakunin shite sugu ni go-renraku shimasu.' },
+
+    { id: 'd1', cat: 'daily', ko: '처음 뵙겠습니다. 한국에서 왔습니다.', zh: '很高興認識你，我是從韓國來的。', zhp: 'Hěn gāoxìng rènshi nǐ, wǒ shì cóng Hánguó lái de.', en: "Nice to meet you. I'm from Korea.", ja: 'はじめまして。韓国から来ました。', jar: 'Hajimemashite. Kankoku kara kimashita.' },
+    { id: 'd2', cat: 'daily', ko: '주말에는 보통 가족과 시간을 보냅니다.', zh: '我週末通常跟家人一起過。', zhp: 'Wǒ zhōumò tōngcháng gēn jiārén yìqǐ guò.', en: 'On weekends, I usually spend time with my family.', ja: '週末はたいてい家族と過ごします。', jar: 'Shūmatsu wa taitei kazoku to sugoshimasu.' },
+    { id: 'd3', cat: 'daily', ko: '이거 하나 주세요.', zh: '請給我一個這個。', zhp: 'Qǐng gěi wǒ yí ge zhège.', en: "I'll have one of these, please.", ja: 'これを一つください。', jar: 'Kore o hitotsu kudasai.' },
+    { id: 'd4', cat: 'daily', ko: '매운 음식도 잘 먹어요.', zh: '我很能吃辣。', zhp: 'Wǒ hěn néng chī là.', en: 'I can handle spicy food.', ja: '辛い物も大丈夫です。', jar: 'Karai mono mo daijōbu desu.' },
+    { id: 'd5', cat: 'daily', ko: '이 근처에 맛있는 식당 있어요?', zh: '這附近有好吃的餐廳嗎？', zhp: 'Zhè fùjìn yǒu hǎochī de cāntīng ma?', en: 'Is there a good restaurant around here?', ja: 'この近くにおいしいお店はありますか。', jar: 'Kono chikaku ni oishii omise wa arimasu ka.' },
+    { id: 'd6', cat: 'daily', ko: '역까지 어떻게 가요?', zh: '請問到車站怎麼走？', zhp: 'Qǐngwèn dào chēzhàn zěnme zǒu?', en: 'How do I get to the station?', ja: '駅までどうやって行けばいいですか。', jar: 'Eki made dō yatte ikeba ii desu ka.' },
+    { id: 'd7', cat: 'daily', ko: '카드로 계산해도 돼요?', zh: '可以刷卡嗎？', zhp: 'Kěyǐ shuākǎ ma?', en: 'Can I pay by card?', ja: 'カードで払えますか。', jar: 'Kādo de haraemasu ka.' },
+    { id: 'd8', cat: 'daily', ko: '요즘 날씨가 정말 덥네요.', zh: '最近天氣真的好熱喔。', zhp: 'Zuìjìn tiānqì zhēnde hǎo rè o.', en: "It's been really hot lately.", ja: '最近本当に暑いですね。', jar: 'Saikin hontō ni atsui desu ne.' },
+    { id: 'd9', cat: 'daily', ko: '제 취미는 등산입니다.', zh: '我的興趣是爬山。', zhp: 'Wǒ de xìngqù shì pá shān.', en: 'My hobby is hiking.', ja: '趣味は登山です。', jar: 'Shumi wa tozan desu.' },
+    { id: 'd10', cat: 'daily', ko: '다음에 같이 밥 먹어요.', zh: '下次一起吃飯吧。', zhp: 'Xià cì yìqǐ chīfàn ba.', en: "Let's grab a meal together next time.", ja: '今度一緒にご飯を食べましょう。', jar: 'Kondo issho ni gohan o tabemashō.' },
+
+    { id: 'o1', cat: 'opic', ko: '음, 잠깐 생각해 볼게요.', zh: '嗯，讓我想一下。', zhp: 'Ēn, ràng wǒ xiǎng yíxià.', en: 'Hmm, let me think for a second.', ja: 'えーと、ちょっと考えさせてください。', jar: 'Ēto, chotto kangaesasete kudasai.' },
+    { id: 'o2', cat: 'opic', ko: '솔직히 말하면,', zh: '坦白說，', zhp: 'Tǎnbái shuō,', en: 'To be honest,', ja: '正直に言うと、', jar: 'Shōjiki ni iu to,' },
+    { id: 'o3', cat: 'opic', ko: '그뿐만 아니라,', zh: '不只這樣，', zhp: 'Bù zhǐ zhèyàng,', en: 'On top of that,', ja: 'それだけでなく、', jar: 'Sore dake de naku,' },
+    { id: 'o4', cat: 'opic', ko: '예를 들면,', zh: '舉例來說，', zhp: 'Jǔlì lái shuō,', en: 'For example,', ja: '例えば、', jar: 'Tatoeba,' },
+    { id: 'o5', cat: 'opic', ko: '지금 생각해도 웃겨요.', zh: '現在想起來還是覺得很好笑。', zhp: 'Xiànzài xiǎng qǐlái háishi juéde hěn hǎoxiào.', en: 'Looking back, it still makes me laugh.', ja: '今思い出しても笑ってしまいます。', jar: 'Ima omoidashite mo waratte shimaimasu.' },
+    { id: 'o6', cat: 'opic', ko: '결국 잘 해결됐어요.', zh: '最後問題順利解決了。', zhp: 'Zuìhòu wèntí shùnlì jiějué le.', en: 'In the end, everything worked out.', ja: '結局、うまく解決しました。', jar: 'Kekkyoku, umaku kaiketsu shimashita.' },
+    { id: 'o7', cat: 'opic', ko: '예전과 비교하면 많이 달라졌어요.', zh: '跟以前比起來，改變很多。', zhp: 'Gēn yǐqián bǐ qǐlái, gǎibiàn hěn duō.', en: 'Compared to the past, things have changed a lot.', ja: '昔と比べると、ずいぶん変わりました。', jar: 'Mukashi to kuraberu to, zuibun kawarimashita.' },
+    { id: 'o8', cat: 'opic', ko: '이상입니다.', zh: '就是這樣。', zhp: 'Jiù shì zhèyàng.', en: "That's about it.", ja: '以上です。', jar: 'Ijō desu.' }
   ],
   terms: [
     { id: 't01', ko: '스크러버', zh: '洗滌塔', zhp: 'xǐdí tǎ', en: 'Scrubber', ja: 'スクラバー', jar: 'sukurabā', tip: '현장에서는 세 나라 모두 그냥 «Scrubber»라고도 많이 부릅니다.' },
@@ -90,11 +112,63 @@ window.LINGO = {
     { id: 't30', ko: '냉각수', zh: '冷卻水', zhp: 'lěngquè shuǐ', en: 'Cooling water', ja: '冷却水', jar: 'reikyakusui' }
   ],
   scenarios: [
-    { id: 'approve', name: '알람 후 작업 승인 받기', desc: '알람이 떴고 설비를 세워야 합니다. 상대는 라인이 바빠 정지를 꺼립니다.', role: "The customer's equipment engineer on shift. The production line is busy, so you are reluctant to allow a shutdown and ask how long it takes and whether bypass is possible." },
-    { id: 'cause', name: '원인과 조치 설명하기', desc: '같은 알람이 다시 났습니다. 상대가 왜 또 고장인지 따집니다.', role: "The customer's facility manager. The same alarm happened again this month. You are unhappy and ask what the root cause is and what will prevent it next time." },
-    { id: 'delay', name: '부품 입고 지연 양해 구하기', desc: '교체 부품이 늦어집니다. 상대가 언제 오느냐고 재촉합니다.', role: "The customer's engineer waiting for a replacement part. You want a firm arrival date and ask what happens in the meantime." },
-    { id: 'entry', name: '팹 출입·안전 절차', desc: '작업 전에 출입 담당자가 절차를 확인합니다.', role: "The customer's safety / access control staff. You check the visitor's work permit, protective equipment and lockout/tagout before letting them work." },
-    { id: 'paid', name: '유상 작업 안내하기', desc: '보증이 끝난 설비의 부품 교체를 유상으로 안내합니다.', role: "The customer's purchasing contact. You ask why this is chargeable now, how much it costs roughly, and when you will receive the quotation. Do not invent prices." },
-    { id: 'phone', name: '전화로 상황 보고하기', desc: '야간 당직 엔지니어에게 현재 상황을 전화로 보고합니다.', role: "The customer's night-shift engineer on the phone. You ask short questions about the current status, the expected finish time, and whether the unit is safe to run." }
-  ]
+    { id: 'approve', group: 'work', name: '알람 후 작업 승인 받기', desc: '알람이 떴고 설비를 세워야 합니다. 상대는 라인이 바빠 정지를 꺼립니다.', role: "The customer's equipment engineer on shift. The production line is busy, so you are reluctant to allow a shutdown and ask how long it takes and whether bypass is possible." },
+    { id: 'cause', group: 'work', name: '원인과 조치 설명하기', desc: '같은 알람이 다시 났습니다. 상대가 왜 또 고장인지 따집니다.', role: "The customer's facility manager. The same alarm happened again this month. You are unhappy and ask what the root cause is and what will prevent it next time." },
+    { id: 'delay', group: 'work', name: '부품 입고 지연 양해 구하기', desc: '교체 부품이 늦어집니다. 상대가 언제 오느냐고 재촉합니다.', role: "The customer's engineer waiting for a replacement part. You want a firm arrival date and ask what happens in the meantime." },
+    { id: 'entry', group: 'work', name: '팹 출입·안전 절차', desc: '작업 전에 출입 담당자가 절차를 확인합니다.', role: "The customer's safety / access control staff. You check the visitor's work permit, protective equipment and lockout/tagout before letting them work." },
+    { id: 'paid', group: 'work', name: '유상 작업 안내하기', desc: '보증이 끝난 설비의 부품 교체를 유상으로 안내합니다.', role: "The customer's purchasing contact. You ask why this is chargeable now, how much it costs roughly, and when you will receive the quotation. Do not invent prices." },
+    { id: 'phone', group: 'work', name: '전화로 상황 보고하기', desc: '야간 당직 엔지니어에게 현재 상황을 전화로 보고합니다.', role: "The customer's night-shift engineer on the phone. You ask short questions about the current status, the expected finish time, and whether the unit is safe to run." },
+    { id: 'food', group: 'daily', name: '식당에서 주문하기', desc: '현지 식당에서 메뉴를 묻고 주문하고 계산합니다.', role: 'A friendly server at a local restaurant. Greet the customer, recommend a dish, ask about spice level and drinks, and later bring the bill.' },
+    { id: 'taxi', group: 'daily', name: '택시 타기', desc: '숙소 주소를 말하고, 길이 막혀 시간을 묻습니다.', role: 'A taxi driver. Ask where the passenger is going, chat a little about traffic and the weather, and confirm how they will pay.' },
+    { id: 'hotel', group: 'daily', name: '호텔 체크인·방 문제', desc: '체크인 뒤 방 에어컨이 고장 났습니다.', role: 'A hotel front desk clerk. Handle check-in, then a complaint that the air conditioner in the room is not working; offer options.' },
+    { id: 'chat', group: 'daily', name: '현지 동료와 점심 수다', desc: '주말·가족·음식 이야기로 가볍게 대화합니다.', role: 'A friendly local colleague at lunch. Make small talk about the weekend, family, hobbies and local food; ask the learner questions back.' },
+    { id: 'shop', group: 'daily', name: '가게에서 교환하기', desc: '산 옷의 치수가 맞지 않아 교환하려고 합니다.', role: 'A shop clerk. The customer wants to exchange clothes that do not fit; ask for the receipt and check sizes in stock.' },
+    { id: 'opicx', group: 'opic', name: 'OPIc 면접관과 꼬리 질문', desc: '면접관이 일상 주제로 묻고 꼬리 질문을 이어 갑니다.', role: 'A friendly OPIc-style oral proficiency interviewer. Ask one everyday-life question at a time (home, hobbies, travel, work, past experiences) and follow up on what the learner says. Do not grade inside the reply.' }
+  ],
+  /* OPIc 형식(자기소개 · 묘사 · 습관 · 과거 경험 · 롤플레이 · 비교 · 이슈)을 따른 «연습용» 문제 — 실제 시험 문항이 아니다 */
+  opicTypes: { intro:'자기소개', desc:'묘사', habit:'습관·취미', past:'과거 경험', rpask:'롤플레이 — 질문하기', rpfix:'롤플레이 — 문제 해결', comp:'비교·변화', issue:'의견·이슈' },
+  opic: [
+    { id: 'q01', type: 'intro', ko: '자기소개를 해 주세요.', en: "Let's start the interview. Please tell me a little about yourself.", zh: '我們開始吧。請簡單介紹一下你自己。', ja: 'それでは始めます。簡単に自己紹介をしてください。' },
+    { id: 'q02', type: 'desc', ko: '사는 집을 묘사해 주세요. 가장 좋아하는 방은 어디인가요?', en: 'Describe your home. What does it look like, and what is your favorite room?', zh: '請描述一下你住的地方。你的家是什麼樣子？你最喜歡哪個房間？', ja: 'あなたの住まいについて説明してください。どんな家で、一番好きな部屋はどこですか。' },
+    { id: 'q03', type: 'desc', ko: '사는 동네를 소개해 주세요.', en: 'Tell me about your neighborhood. What is it like, and what do people usually do there?', zh: '請介紹一下你住的社區。那裡是什麼樣的地方？大家常在那裡做什麼？', ja: 'あなたの住んでいる地域について話してください。どんな所で、人々はそこでよく何をしますか。' },
+    { id: 'q04', type: 'habit', ko: '어떤 음악을 언제, 어디서 듣나요?', en: 'You said you like listening to music. What kind of music do you like, and when and where do you usually listen to it?', zh: '你說你喜歡聽音樂。你喜歡什麼類型的音樂？通常在什麼時候、什麼地方聽？', ja: '音楽を聴くのが好きだそうですね。どんな音楽が好きで、いつ、どこでよく聴きますか。' },
+    { id: 'q05', type: 'habit', ko: '자주 가는 공원에서 무엇을 하나요?', en: 'Tell me about a park you often go to. What do you usually do there, and who do you go with?', zh: '請說說你常去的公園。你通常在那裡做什麼？跟誰一起去？', ja: 'よく行く公園について話してください。そこで普段何をして、誰と行きますか。' },
+    { id: 'q06', type: 'habit', ko: '주말에 보통 무엇을 하나요? 지난 주말 이야기도.', en: 'What do you usually do on weekends? Tell me about last weekend in detail.', zh: '你週末通常做什麼？請詳細說說上個週末。', ja: '週末は普段何をしますか。先週末のことを詳しく話してください。' },
+    { id: 'q07', type: 'past', ko: '기억에 남는 여행 이야기를 해 주세요.', en: 'Tell me about a memorable trip you took. Where did you go, who were you with, and what happened?', zh: '請說說一次讓你印象深刻的旅行。你去了哪裡？跟誰一起？發生了什麼事？', ja: '印象に残っている旅行について話してください。どこへ、誰と行って、何がありましたか。' },
+    { id: 'q08', type: 'past', ko: '여행 중 문제가 생겼던 경험과 해결 방법은?', en: 'Have you ever had a problem while traveling, like a delayed flight or a lost bag? Tell me what happened and how you dealt with it.', zh: '你旅行時遇過什麼問題嗎？像是班機延誤或行李遺失。請說說發生了什麼，你是怎麼處理的。', ja: '旅行中に、飛行機の遅れや荷物の紛失などのトラブルにあったことはありますか。何があって、どう対処したか話してください。' },
+    { id: 'q09', type: 'desc', ko: '회사에서 보내는 하루를 설명해 주세요.', en: 'Describe a typical day at your work. What do you usually do from morning to evening?', zh: '請描述你平常上班的一天。從早到晚你通常會做什麼？', ja: '仕事のある典型的な一日について説明してください。朝から夜まで普段何をしますか。' },
+    { id: 'q10', type: 'desc', ko: '좋아하는 식당을 소개해 주세요.', en: 'Tell me about a restaurant you like. What kind of food do they serve, and why do you like it?', zh: '請介紹一家你喜歡的餐廳。那裡賣什麼樣的菜？你為什麼喜歡？', ja: '好きなレストランについて話してください。どんな料理があって、なぜ好きですか。' },
+    { id: 'q11', type: 'rpask', ko: '(롤플레이) 집 근처 헬스장에 전화해 질문 서너 개 하기', en: "I'd like to give you a situation and ask you to act it out. You want to join a gym near your home. Call the gym and ask three or four questions about it.", zh: '我給你一個情境，請你演出來。你想參加家附近的健身房。請打電話過去，問三、四個問題。', ja: 'ある状況を設定しますので、演じてください。家の近くのジムに入会したいと思っています。ジムに電話して、3つか4つ質問してください。' },
+    { id: 'q12', type: 'rpfix', ko: '(롤플레이) 온라인으로 산 신발 치수가 잘못 왔다 — 전화해 해결책 제시', en: 'You bought a pair of shoes online, but the wrong size arrived. Call the store, explain the situation, and offer two or three solutions.', zh: '你在網路上買了一雙鞋，但寄來的尺寸不對。請打電話給店家說明情況，並提出兩三個解決方法。', ja: 'ネットで靴を買いましたが、違うサイズが届きました。お店に電話して状況を説明し、解決策を2つか3つ提案してください。' },
+    { id: 'q13', type: 'comp', ko: '10년 전과 비교해 스마트폰 쓰는 방식이 어떻게 변했나요?', en: 'How has the way people use smartphones changed compared to ten years ago? Give specific examples.', zh: '跟十年前比起來，大家使用手機的方式有什麼改變？請舉具體的例子。', ja: '10年前と比べて、人々のスマートフォンの使い方はどう変わりましたか。具体的な例を挙げてください。' },
+    { id: 'q14', type: 'issue', ko: '사람들은 스트레스를 어떻게 푸나요? 당신의 생각은?', en: 'Many people say they are too busy to rest. What do people in your country do to reduce stress, and what do you think about it?', zh: '很多人說自己忙到沒時間休息。在你的國家，大家怎麼紓解壓力？你對此有什麼看法？', ja: '多くの人が忙しくて休めないと言います。あなたの国の人たちはどうやってストレスを解消していますか。あなたはどう思いますか。' }
+  ],
+  /* 발음 기초 — 한국어 화자가 자주 틀리는 것만 */
+  pronGuide: {
+    zh: [
+      { t: '성조 4개 + 경성', d: '같은 «마»도 높낮이로 뜻이 갈립니다. 1성 높고 평평 ˉ · 2성 아래에서 위로 ˊ · 3성 낮게 눌렀다 올림 ˇ · 4성 위에서 뚝 떨어짐 ˋ · 경성은 짧고 가볍게.', ex: '媽 麻 馬 罵', exp: 'mā má mǎ mà' },
+      { t: '3성이 두 번 이어지면', d: '앞의 3성을 2성처럼 올려 읽습니다. 你好(nǐ hǎo)는 «니↗ 하오↘↗».', ex: '你好', exp: 'nǐ hǎo' },
+      { t: '不·一 의 변신', d: '不 는 4성 앞에서 2성(bú shì), 一 는 4성 앞에서 2성(yí ge), 그 밖에서는 4성(yì qǐ).', ex: '不是 一個 一起', exp: 'bú shì yí ge yì qǐ' },
+      { t: 'zh · ch · sh · r', d: '혀끝을 살짝 들어 입천장 쪽으로. 대만에서는 혀를 덜 말아 «즈·츠·스»에 가깝게 들립니다.', ex: '是 吃 日', exp: 'shì chī rì' },
+      { t: 'z · c · s', d: '혀끝을 윗니 뒤에 대고 «쯔·츠·쓰». zh·ch·sh 와 헷갈리기 쉽습니다.', ex: '在 次 四', exp: 'zài cì sì' },
+      { t: 'j · q · x 와 ü', d: 'j q x 뒤의 u 는 사실 ü(입술을 동그랗게 한 «위»). 「위」를 미끄러뜨리지 말고 한 번에.', ex: '去 學 女', exp: 'qù xué nǚ' },
+      { t: '-n 과 -ng', d: '-n 은 혀끝이 윗잇몸에(안), -ng 는 혀 뒤가 올라감(앙). 뜻이 바뀝니다.', ex: '山 / 上', exp: 'shān / shàng' }
+    ],
+    ja: [
+      { t: '모든 글자는 같은 길이(박자)', d: '일본어는 글자 하나가 한 박자입니다. 「ん」「っ」「ー」도 각각 한 박자를 차지합니다.', ex: 'にっぽん', exp: 'nippon' },
+      { t: '장음 ー', d: '길게 끌지 않으면 다른 말이 됩니다. おばさん(아주머니) / おばあさん(할머니).', ex: 'おばさん おばあさん', exp: 'obasan / obāsan' },
+      { t: '촉음 っ', d: '한 박자 멈췄다가 다음 소리를 냅니다. 받침 «ㅅ»처럼 보이지만 실제로는 «쉼»입니다.', ex: 'きって', exp: 'kitte' },
+      { t: 'つ 와 ず', d: 'つ는 «쓰»와 «츠» 사이, ず는 «즈». «추»나 «주»로 읽지 않습니다.', ex: 'つくえ ちず', exp: 'tsukue chizu' },
+      { t: 'か와 が', d: '말 앞의 か는 약한 «카»(한국어 ㄱ보다 숨이 섞임), が는 성대가 울리는 «가». 「金(きん)」과 「銀(ぎん)」이 갈립니다.', ex: 'きん ぎん', exp: 'kin / gin' },
+      { t: '높낮이 억양', d: '세게가 아니라 높고 낮게. はし는 높낮이로 «다리/젓가락»이 갈립니다. 듣기로 익히세요.', ex: '橋 箸', exp: 'hashi' }
+    ],
+    en: [
+      { t: '강세 — 어디를 세게', d: '영어는 강세가 틀리면 못 알아듣습니다. reˈplace · ˈrecord(명사)/reˈcord(동사). 강세 음절을 길고 크게.', ex: 'replace, record', exp: 're-PLACE / RE-cord · re-CORD' },
+      { t: '끝자음에 «으»를 붙이지 않기', d: 'desk 는 «데스크»가 아니라 «데슥» 하고 닫듯이. 끝소리를 살리되 모음을 더하지 않습니다.', ex: 'desk, check, part', exp: '' },
+      { t: '이어 읽기(연음)', d: '자음으로 끝나고 모음으로 시작하면 붙여 읽습니다. check it out → «체키라웃».', ex: 'check it out', exp: '' },
+      { t: 'r 과 l', d: 'r 은 혀가 어디에도 닿지 않게 뒤로 말고, l 은 혀끝을 윗잇몸에 댑니다.', ex: 'light / right', exp: '' },
+      { t: 'f · v · th', d: 'f·v 는 윗니로 아랫입술을 살짝 물고, th 는 혀끝을 이 사이로. «프/브/쓰»로 바꾸지 않습니다.', ex: 'five, very, three', exp: '' },
+      { t: '짧은 모음 / 긴 모음', d: 'ship 과 sheep, full 과 fool. 길이와 입 모양이 다릅니다.', ex: 'ship / sheep', exp: '' }
+    ]
+  }
 };
