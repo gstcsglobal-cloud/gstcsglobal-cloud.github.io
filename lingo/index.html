@@ -298,7 +298,7 @@ async function pronAI(btn,text,lang,out){
 let TT=null; function toast(m){ let t=$('.toast'); if(!t){ t=document.createElement('div'); t.className='toast'; t.setAttribute('role','status'); document.body.appendChild(t);} t.textContent=m; t.style.display='block'; clearTimeout(TT); TT=setTimeout(()=>t.style.display='none',2800); }
 
 /* ─────────── AI 창구 ─────────── */
-const AIERR={unauthorized:'로그인이 만료됐습니다 — 새로고침해 주세요',day_limit:'오늘 AI 사용 한도에 도달했습니다 — 내일 다시 써 주세요',credit:'AI 서비스가 잠시 멈춰 있습니다(잔액 부족) — 관리자에게 알려 주세요',
+const AIERR={budget:'오늘 AI 사용 예산을 다 썼습니다 — 내일(한국 시각 0시 이후) 다시 써 주세요',unauthorized:'로그인이 만료됐습니다 — 새로고침해 주세요',day_limit:'오늘 AI 사용 한도에 도달했습니다 — 내일 다시 써 주세요',credit:'AI 서비스가 잠시 멈춰 있습니다(잔액 부족) — 관리자에게 알려 주세요',
   refusal:'이 문장은 처리할 수 없습니다 — 다른 표현으로 시도해 주세요',busy:'AI 가 붐빕니다 — 잠시 뒤 다시 시도해 주세요',empty:'내용을 입력해 주세요',no_key:'AI 서비스가 아직 설정되지 않았습니다 — 관리자에게 알려 주세요'};
 async function ai(op,body){
   const tok=await GST.token(); if(!tok) throw new Error(AIERR.unauthorized);

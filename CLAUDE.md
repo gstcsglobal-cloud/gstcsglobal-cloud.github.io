@@ -5072,6 +5072,11 @@ sessionStorage 표식 + 셸째 다시 열기 → `GST._meApply` 가 관리자를
 - `lingo-ai` **v2**(chat·say·correct·pron·opic · opic 은 max_tokens 8000) — 배포본 = 저장소. 로그인 없는 호출 401 확인 · 실제 응답은 첫 사용 때 확인.
 - `t-lingo` 61.
 
+**v216(사용자 확정)** — 모델 **Sonnet 5.5**(`claude-sonnet-5-5` · effort low · fallbacks default) · 하루 상한은 «횟수»가 아니라 **«비용» $5(전체 · 한국 시각 0시에 새로 셈)**.
+호출마다 응답의 usage 로 값을 계산해 `lingo_ai_log.cost`(달러)에 남기고, 부르기 전에 `lingo_ai_spent(오늘 0시)` 합을 본다 — 넘으면 `budget`(429).
+단가표(`PRICE`)에 없는 모델은 Opus 값으로 센다(적게 세면 상한이 샌다). 동시에 들어온 호출로 몇 센트 넘을 수 있다. 실측 «say» 한 번 $0.0052.
+lingo-ai **v4** 배포 · 마이그레이션 `lingo_ai_cost_v216`(setup-35 끝에 같은 SQL).
+
 ## 검증
 
 `tests/`에 58종이 있다.

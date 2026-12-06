@@ -10,18 +10,36 @@
 //            ⚠ 글로 받아 적은 답만 본다 — 발음·억양은 판단할 수 없다(화면과 결과에 그렇게 적는다)
 //
 // ⚠ 회사 자료를 보내지 않는다 — 사람이 친 문장만 간다. 기록(lingo_ai_log)에는 «누가·언제·무엇을»만 남기고 문장은 안 남긴다.
-// ⚠ 하루 상한(사람당 DAY_MAX) — 열쇠가 공용(ANTHROPIC_API_KEY · kakao-bot 과 같은 계정)이라 한 사람이 다 쓰지 않게 한다.
-// ⚠ 단독 앱(로그인 없음 · v215 사용자 확정)은 «기기(브라우저 IP) 하루 ANON_DEV_MAX · 전체 하루 ANON_DAY_MAX» 로 묶는다.
+// ⚠ 하루 상한은 «횟수»가 아니라 «비용»이다(v216 사용자 확정 — 전체 하루 DAY_USD 달러 · 한국 시각 자정에 새로 센다).
+//   호출마다 응답의 usage(입력·출력 토큰 — 생각 토큰은 출력에 든다)로 값을 계산해 lingo_ai_log.cost 에 남기고,
+//   부르기 «전에» 오늘 합(lingo_ai_spent)을 본다. 동시에 들어온 호출이 있으면 한두 건(몇 센트) 넘을 수 있다.
+//   열쇠가 공용(ANTHROPIC_API_KEY · kakao-bot 과 같은 계정)이라 이 상한이 언어 앱 몫을 묶는 유일한 장치다.
 //   Origin 은 허용 주소(ANON_ORIGINS)만 받는다 — 브라우저 밖에서는 꾸밀 수 있으므로 진짜 울타리는 «전체 하루 상한»이다(요금 상한).
 // 배포: verify_jwt false(아래 webUser 가 토큰을 직접 확인한다 — kakao-bot·notify-send 와 같은 꼴).
 // ============================================================================
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@1.17.0";
 
-const MODEL = "claude-opus-5-5";
-const DAY_MAX = 300;
-const ANON_DEV_MAX = 60;     // 로그인 없는 앱 — 한 접속(IP) 하루
-const ANON_DAY_MAX = 600;    // 로그인 없는 앱 — 전체 하루(요금 상한)
+const MODEL = "claude-sonnet-5-5";
+const DAY_USD = 5;           // 전체 하루 요금 상한(달러 · 로그인 앱 + 단독 앱 합)
+// 100만 토큰당 달러 [입력, 출력, 캐시 읽기]. 거절 대체(fallbacks)로 다른 모델이 답했으면 그 모델 값으로 센다.
+// 표에 없는 모델은 비싼 쪽(Opus 값)으로 센다 — 적게 세면 상한이 새기 때문이다.
+const PRICE: Record<string, [number, number, number]> = {
+  "claude-sonnet-5-5": [2, 10, 0.10],
+  "claude-sonnet-5": [2, 10, 0.20],
+  "claude-opus-5-5": [4, 20, 0.20],
+};
+function costOf(r: any): number {
+  const u = r?.usage || {};
+  const p = PRICE[String(r?.model || "")] || PRICE["claude-opus-5-5"];
+  const cw = (u.cache_creation_input_tokens || 0) * p[0] * 1.25;
+  return ((u.input_tokens || 0) * p[0] + (u.output_tokens || 0) * p[1] + (u.cache_read_input_tokens || 0) * p[2] + cw) / 1e6;
+}
+// 한국 시각 오늘 0시(UTC 로 찍은 ISO)
+function kstDayStart(): string {
+  const k = new Date(Date.now() + 9 * 36e5);
+  return new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate()) - 9 * 36e5).toISOString();
+}
 const ANON_ORIGINS = ["https://gstcsglobal-cloud.github.io"];
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -183,26 +201,21 @@ Deno.serve(async (req) => {
   const svc = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const email = (await webUser(req, svc)) || (await anonKey(req));
   if (!email) return json({ error: "unauthorized" }, 401);
-  const anon = email.startsWith("anon:");
   const b = await req.json().catch(() => ({} as any));
   if (op === "say" && !String(b.ko || "").trim()) return json({ error: "empty" }, 400);
   if ((op === "correct" || op === "pron") && !String(b.text || "").trim()) return json({ error: "empty" }, 400);
   if (op === "opic" && !String(b.answer || "").trim()) return json({ error: "empty" }, 400);
 
-  const since = new Date(Date.now() - 864e5).toISOString();
-  const { count } = await svc.from("lingo_ai_log").select("id", { count: "exact", head: true }).eq("email", email).gte("at", since);
-  const mine = anon ? ANON_DEV_MAX : DAY_MAX;
-  if ((count ?? 0) >= mine) return json({ error: "day_limit", limit: mine }, 429);
-  if (anon) {
-    const { count: all } = await svc.from("lingo_ai_log").select("id", { count: "exact", head: true }).like("email", "anon:%").gte("at", since);
-    if ((all ?? 0) >= ANON_DAY_MAX) return json({ error: "day_limit_all", limit: ANON_DAY_MAX }, 429);
-  }
+  const { data: spent, error: se } = await svc.rpc("lingo_ai_spent", { p_since: kstDayStart() });
+  if (se) { console.log("lingo-ai spent", se.message); return json({ error: "server" }, 500); }
+  if (Number(spent || 0) >= DAY_USD) return json({ error: "budget", limit: DAY_USD }, 429);
 
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
   if (!apiKey) return json({ error: "no_key" }, 500);
   const client = new Anthropic({ apiKey });
   const p = prompt(op, b);
-  const log = (ok: boolean) => svc.from("lingo_ai_log").insert({ email, op, lang: String(b.lang || "").slice(0, 4), ok });
+  let logged = false;
+  const log = (ok: boolean, r?: any) => { if (logged) return; logged = true; return svc.from("lingo_ai_log").insert({ email, op, lang: String(b.lang || "").slice(0, 4), ok, cost: r ? costOf(r) : 0 }); };
   try {
     const r = await client.beta.messages.create({
       model: MODEL,
@@ -213,10 +226,10 @@ Deno.serve(async (req) => {
       system: p.system,
       messages: [{ role: "user", content: p.user }],
     } as any);
-    if (r.stop_reason === "refusal") { await log(false); return json({ error: "refusal" }, 422); }
+    if (r.stop_reason === "refusal") { await log(false, r); return json({ error: "refusal" }, 422); }
     const txt = r.content.filter((c: any) => c.type === "text").map((c: any) => c.text).join("");
+    await log(true, r);   // 값은 파싱 «전에» 남긴다 — 응답이 깨져도 요금은 나갔다
     const out = JSON.parse(txt);
-    await log(true);
     return json({ ok: true, out });
   } catch (e) {
     await log(false);
