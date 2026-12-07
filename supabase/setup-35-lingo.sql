@@ -48,3 +48,16 @@ create table if not exists public.lingo_ai_log(
 create index if not exists lingo_ai_log_email_at on public.lingo_ai_log(lower(email), at desc);
 alter table public.lingo_ai_log enable row level security;
 revoke all on public.lingo_ai_log from anon, authenticated;
+
+-- ── v216 — 하루 상한을 «횟수»에서 «비용»으로(사용자 확정 · 전체 하루 $5) ─────────────
+-- 호출마다 lingo-ai 가 응답의 토큰 수로 값을 계산해 cost(달러)에 남기고, 부르기 전에 오늘 합을 본다.
+-- 합은 함수로 센다 — PostgREST 행 상한에 걸려 «덜 센» 합으로 상한이 새지 않게. 서버 키(service_role)만 부른다.
+alter table public.lingo_ai_log add column if not exists cost numeric not null default 0;
+create index if not exists lingo_ai_log_at on public.lingo_ai_log(at desc);
+
+create or replace function public.lingo_ai_spent(p_since timestamptz)
+returns numeric language sql stable security definer set search_path = public as $$
+  select coalesce(sum(cost), 0) from public.lingo_ai_log where at >= p_since
+$$;
+revoke all on function public.lingo_ai_spent(timestamptz) from public, anon, authenticated;
+grant execute on function public.lingo_ai_spent(timestamptz) to service_role;
