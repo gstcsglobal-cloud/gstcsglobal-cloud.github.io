@@ -168,6 +168,9 @@ html:is([lang=ko],[lang=zh],[lang=ja]) #tour .tr-eb{letter-spacing:.06em}
 body.gst-shot .hb-tick{overflow:visible;-webkit-mask:none;mask:none;padding:7px 4px}
 body.gst-shot .hb-tick-in{animation:none !important;transform:none !important;display:flex;flex-wrap:wrap;white-space:normal;row-gap:6px}
 body.gst-shot .hb-tk[aria-hidden="true"]{display:none}
+/* 넓은 화면의 왼쪽 열은 «제 안에서» 스크롤한다(contain:size · 아래 흐림 마스크) — 그대로 찍으면 열 높이 밖의 카드가 그림에서 잘렸다(v219).
+   찍는 동안만 풀어 «열 전체»를 펼친다. 끝나면 core 가 body.gst-shot 을 떼어 원래대로. */
+body.gst-shot .hb-cc .hb-ccl{contain:none !important;overflow:visible !important;height:auto !important;max-height:none !important;-webkit-mask-image:none !important;mask-image:none !important}
 
 .hb-grid{display:grid;grid-template-columns:minmax(230px,1fr) minmax(0,3fr) minmax(280px,1.15fr);gap:12px;align-items:stretch}
 .hb-grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,2fr);gap:12px}
