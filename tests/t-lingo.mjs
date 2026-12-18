@@ -7,7 +7,8 @@
    ⑦ (v220) 중국어 간체(zs · 본토) — 모든 표현에 있고 번체/간체 글자가 섞이지 않는다 · 보통화 목소리 · 기록은 언어별
    ⑧ (v220) 목소리 종류 — 성별은 이름으로 고르고, 나이는 높낮이·빠르기로 · 다른 언어 목소리로 넘어가지 않는다 · 직접 고른 목소리가 먼저
    ⑨ (v220) 단어장 — vocab.js 모양 · 주제/수준/찾기 · 카드(따로 도는 상자) · 4지선다 퀴즈
-     실행: PW_CHROMIUM=/opt/pw-browsers/chromium-1194/chrome-linux/chrome node t-lingo.mjs */
+   ⑩ (v221) 사용자 설정 — 옛 기록 = 예전 화면 · 설정마다 «보이는 결과» · 초기화·가져오기는 학습 기록을 만지지 않는다 · 가져오기 값 검사 · 390px
+     실행: PW_CHROMIUM=<pw-browsers 의 chrome> node t-lingo.mjs */
 import fs from 'fs';
 import path from 'path';
 import http from 'http';
@@ -137,8 +138,8 @@ const OUT = {
 
 const browser = await chromium.launch(PW);
 async function mkCtx(o = {}) {
-  const ctx = await browser.newContext({ viewport:{ width:420, height:900 }, locale:'ko-KR' });
-  await ctx.addInitScript(([nt, nosr]) => { window.__L = { rows:{}, calls:[], noTable: nt }; if (nosr) window.__NOSR = true; }, [!!o.noTable, !!o.noSR]);
+  const ctx = await browser.newContext({ viewport:{ width: o.width || 420, height:900 }, locale:'ko-KR' });
+  await ctx.addInitScript(([nt, nosr, rows]) => { window.__L = { rows: rows || {}, calls:[], noTable: nt }; if (nosr) window.__NOSR = true; }, [!!o.noTable, !!o.noSR, o.rows || null]);
   if (o.voices || o.late) await ctx.addInitScript(([v, late]) => { if (v) window.__VOICES = v; if (late) window.__VLATE = late; }, [o.voices || null, o.late || 0]);
   await ctx.addInitScript(VOICE);
   await ctx.route('**gstcsglobal-cloud.github.io/**', r => { let u = new URL(r.request().url()).pathname; if (u.endsWith('/')) u += 'index.html';
@@ -239,7 +240,7 @@ await pg.click('[data-act="pron"][data-i="0"]'); await pg.waitForTimeout(100);
 is(await pg.evaluate(() => document.getElementById('b0p').innerHTML === ''), '한 번 더 누르면 접는다');
 await pg.click('[data-lang="ja"]'); await pg.waitForTimeout(100);
 is(/[가-힣]/.test(await pg.evaluate(() => (document.querySelector('#view .pr') || {}).textContent || '')), '일본어도 로마자 밑에 한글 발음');
-await pg.click('[data-go="more"]'); await pg.click('#sp'); await pg.click('[data-go="book"]'); await pg.waitForTimeout(100);
+await pg.click('[data-go="set"]'); await pg.click('#sp'); await pg.click('[data-go="book"]'); await pg.waitForTimeout(100);
 is(!(await pg.$('#view .pr')), '설정에서 끄면 한글 발음이 숨는다');
 await pg.click('[data-lang="en"]'); await pg.click('[data-go="opic"]'); await pg.waitForTimeout(100);
 await pg.selectOption('#otg', 'AL'); await pg.click('[data-act="otype"][data-id="past"]'); await pg.click('[data-act="orand"]'); await pg.waitForTimeout(150);
@@ -293,7 +294,7 @@ r6 = await showAndHear({ late: 3 });
 is(r6.spoke.length === 1 && r6.spoke[0].voice === 'tw', '목소리 목록이 늦게 와도 기다렸다가 대만 목소리로 (' + JSON.stringify(r6.spoke) + ')');
 ctx = await mkCtx({ voices: [{ lang:'zh-TW', name:'tw1' }, { lang:'zh-TW', name:'tw2 Natural' }, { lang:'en-US', name:'us' }, { lang:'ja-JP', name:'jp' }] }); pg = await ctx.newPage();
 await pg.goto(BASE + '/lingo/', { waitUntil:'domcontentloaded' }); await pg.waitForTimeout(1200);
-await pg.click('[data-go="more"]'); await pg.waitForTimeout(100);
+await pg.click('[data-go="set"]'); await pg.waitForTimeout(100);
 is(/자동 \(tw2 Natural\)/.test(await text(pg)), '자동은 더 자연스러운 목소리(Natural)를 먼저 고른다');
 await pg.selectOption('#vczh', 'tw1'); await pg.click('[data-act="vtest"][data-l="zh"]'); await pg.waitForTimeout(200);
 is((await S(pg)).voice.zh === 'tw1' && (await pg.evaluate(() => window.__SPOKE.slice(-1)[0].voice)) === 'tw1', '설정에서 고른 목소리를 기억하고 그 목소리로 읽는다');
@@ -338,7 +339,7 @@ ctx = await mkCtx({ voices: PV }); pg = await ctx.newPage(); const pe8 = []; pg.
 await pg.goto(BASE + '/lingo/', { waitUntil:'domcontentloaded' }); await pg.waitForTimeout(1200);
 is(await pg.evaluate(() => [vGender({ name:'Microsoft Yunxi Online' }), vGender({ name:'Microsoft Xiaoxiao Online' }), vGender({ name:'Kyoko' }), vGender({ name:'Otoya' }), vGender({ name:'cmn-CN-x-ccd-local' }), vGender({ name:'Google US English Female' }), vGender({ name:'Google 日本語' })].join()) === 'm,f,f,m,m,f,',
   '이름으로 성별 — Yunxi 남 · Xiaoxiao 여 · Kyoko 여 · Otoya 남 · 안드로이드 코드 · «Female» · 모르면 가르지 않음');
-await pg.click('[data-go="more"]'); await pg.waitForTimeout(100);
+await pg.click('[data-go="set"]'); await pg.waitForTimeout(100);
 is(/높낮이·빠르기로 흉내/.test(await text(pg)), '설정에 «나이는 높낮이·빠르기로 흉내» 라고 정직하게 적는다');
 const hear = async (l) => { await pg.click('[data-act="vtest"][data-l="' + l + '"]'); await pg.waitForTimeout(150); return pg.evaluate(() => window.__SPOKE.slice(-1)[0]); };
 await pg.selectOption('#pv', 'man'); await pg.waitForTimeout(100);
@@ -439,6 +440,168 @@ await pg.waitForTimeout(1700);
 const up9 = await pg.evaluate(() => window.__L.calls.filter(c => c.op === 'upsert').slice(-1)[0]);
 is(up9 && up9.row.data.vitems && up9.row.data.vitems['zh:' + w0.id], '단어 기록도 같은 서버 행(lingo_state)에 저장 — 새 표 없음');
 is(pe9.length === 0, 'JS 에러 0' + (pe9.length ? ' → ' + pe9[0] : ''));
+await ctx.close();
+
+console.log('[10] 사용자 설정 (v221)');
+/* v220 에 저장된 옛 기록 — 새 설정 열쇠가 하나도 없다. 예전과 똑같이 보이고 돌아야 한다 */
+const OLD = { v:1, ts: 1, lang:'zh', newPerDay:3, rate:0.9, items:{ 'zh:p:x':{ b:2, n:3, ok:2, f:'2026-01-01', d:'2099-01-01' } }, days:{ '2026-01-01':4 }, custom:[], showPron:true, opicTarget:'IH', opicLog:[], persona:'auto', vNewPerDay:10, vitems:{ 'zh:v0001':{ b:1, n:1, ok:1, f:'2026-01-01', d:'2099-01-01' } } };
+ctx = await mkCtx({ rows: { 'eng@test.local': { email:'eng@test.local', data: OLD } }, width: 390 }); pg = await ctx.newPage(); const pe10 = []; pg.on('pageerror', e => pe10.push(e.message));
+const dlg = { n: 0, ans: true }; pg.on('dialog', d => { dlg.n++; dlg.ans ? d.accept() : d.dismiss(); });
+await pg.goto(BASE + '/lingo/', { waitUntil:'domcontentloaded' }); await pg.waitForTimeout(1200);
+const attrs = () => pg.evaluate(() => ({ lt: document.documentElement.dataset.lt, fs: document.documentElement.dataset.fs, acc: document.documentElement.dataset.acc, rd: document.documentElement.dataset.rd,
+  bg: getComputedStyle(document.body).backgroundColor, body: document.body.className, page: PAGE, langs: [...document.querySelectorAll('#langs button')].filter(b => !b.hidden).map(b => b.dataset.lang).join() }));
+const spoken = () => pg.evaluate(() => window.__SPOKE.map(x => x.text));
+let at = await attrs();
+st = await S(pg);
+is(at.lt === 'light' && at.fs === 'md' && at.acc === 'teal' && at.rd === 'on' && at.bg === 'rgb(244, 246, 248)' && at.page === 'home' && at.langs === 'zh,zs,en,ja', '옛 기록(새 열쇠 없음) → 라이트 · 보통 글자 · 청록 · 오늘 화면 · 네 언어 (예전 그대로)');
+is(st.dirPhrase === 'ko' && st.dirVocab === 't' && st.autoPlay === true && st.autoRepeat === 1 && st.dailyGoal === 0 && st.quizLen === 10 && st.vTopics.length === 0 && st.items['zh:p:x'].b === 2 && st.vitems['zh:v0001'],
+  '옛 기록의 새 열쇠는 기본값(예전 동작) · 학습 기록은 그대로');
+is(!/오늘 목표/.test(await text(pg)), '하루 목표 기본 = 끔 (예전 첫 화면)');
+is(await pg.evaluate(() => getComputedStyle(document.querySelector('#view .mut')).fontSize) === '13px', '보통 글자 = 예전 크기 (13px)');
+await pg.click('[data-act="start"]'); const c10 = await pg.evaluate(() => SES.list[0]);
+is((await text(pg)).includes(c10.ko) && !(await text(pg)).includes(c10.t) && (await spoken()).length === 0, '표현 카드 기본 = 뜻 → 외국어 (예전 그대로 · 카드가 나올 때 읽지 않음)');
+await pg.click('[data-act="show"]'); await pg.waitForTimeout(150);
+is((await spoken()).join('|') === c10.t, '정답 보기 → 한 번 읽는다 (예전 그대로)');
+
+/* 화면 */
+await pg.click('.gear'); await pg.waitForTimeout(100);
+is(await pg.evaluate(() => PAGE === 'set' && document.querySelector('.gear').getAttribute('aria-current') === 'page' && document.querySelector('#nav [data-go="more"][aria-current="page"]') !== null), '톱니 → 설정 화면 (아래 메뉴는 더보기에 표시)');
+const body0 = at.body;
+await pg.click('[data-set="theme"][data-v="dark"]'); await pg.waitForTimeout(80); at = await attrs();
+is(at.lt === 'dark' && at.bg === 'rgb(11, 20, 32)' && at.body === body0 && await pg.evaluate(() => !!document.activeElement && document.activeElement.dataset.v === 'dark'), '다크 → html data-lt · 바탕색 · body 클래스는 그대로 · 누른 칸에 초점');
+is(await pg.evaluate(() => JSON.parse(localStorage.getItem('gst_lingo_ui')).theme) === 'dark', '첫 그림용으로 이 기기에도 남긴다');
+await pg.emulateMedia({ colorScheme: 'dark' }); await pg.click('[data-set="theme"][data-v="system"]'); await pg.waitForTimeout(80);
+const sys1 = (await attrs()).lt; await pg.emulateMedia({ colorScheme: 'light' }); await pg.waitForTimeout(80);
+is(sys1 === 'dark' && (await attrs()).lt === 'light', '기기 설정 → 기기의 다크/라이트를 따라가고, 바뀌면 바로 따라간다');
+await pg.click('[data-set="fontSize"][data-v="xl"]'); await pg.waitForTimeout(80);
+is(await pg.evaluate(() => getComputedStyle(document.querySelector('#view .h2')).fontSize) === '20.8px', '글자 크기 아주 크게 → 16px × 1.3');
+/* 강조색 × 테마 — 흰 글자 채움 · 옅은 바탕 위 글자 · 카드 위 큰 글자 · 바닥 메뉴 글자 모두 4.5:1 이상 */
+const contrast = await pg.evaluate(() => {
+  const lum = c => { const m = c.match(/\d+(\.\d+)?/g).map(Number).slice(0, 3).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]; };
+  const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const out = [], de = document.documentElement, keep = [de.dataset.lt, de.dataset.acc];
+  const box = document.createElement('div'); box.className = 'card'; box.innerHTML = '<span class="tag">관심</span><button class="btn pri">시작</button><div class="lvl">IH</div>'; view.appendChild(box);
+  const nav = document.querySelector('nav.bot'), cur = document.querySelector('nav.bot [aria-current="page"]');
+  for (const th of ['light', 'dark']) for (const ac of ['teal', 'blue', 'purple', 'orange', 'pink']) {
+    de.dataset.lt = th; de.dataset.acc = ac;
+    const g = e => getComputedStyle(e), tag = box.querySelector('.tag'), pri = box.querySelector('.btn'), lv = box.querySelector('.lvl');
+    const r = Math.min(cr(g(pri).backgroundColor, g(pri).color), cr(g(tag).backgroundColor, g(tag).color), cr(g(box).backgroundColor, g(lv).color), cr(g(nav).backgroundColor, g(cur).color));
+    out.push([th + '/' + ac, Math.round(r * 100) / 100]);
+  }
+  de.dataset.lt = keep[0]; de.dataset.acc = keep[1]; box.remove(); return out; });
+is(contrast.every(([, r]) => r >= 4.5), '강조색 5 × 테마 2 — 글자 대비 4.5:1 이상 (' + contrast.map(([k, r]) => k + ' ' + r).join(' · ') + ')');
+await pg.click('[data-set="accent"][data-v="blue"]'); await pg.waitForTimeout(80);
+is((await attrs()).acc === 'blue' && await pg.evaluate(() => getComputedStyle(document.querySelector('[data-set="theme"][aria-pressed="true"]')).backgroundColor) === 'rgb(29, 78, 216)', '강조색 파랑 → 고른 칸 색이 바뀐다');
+let ov = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+is(ov <= 0, '390px 휴대폰 · 아주 큰 글자 — 설정 화면이 옆으로 넘치지 않는다 (' + ov + 'px)');
+await pg.click('[data-set="theme"][data-v="dark"]'); await pg.waitForTimeout(60);
+ov = 0; for (const p of ['set', 'home', 'vocab', 'book', 'chat', 'opic', 'more', 'pguide']) { ov = Math.max(ov, await pg.evaluate(p => { go(p); return document.documentElement.scrollWidth - document.documentElement.clientWidth; }, p)); }
+is(ov <= 0, '다크 · 아주 큰 글자로 여덟 화면 — 어디도 옆으로 넘치지 않는다 (' + ov + 'px)');
+is(pe10.length === 0, '설정을 바꾼 채 화면을 돌아도 JS 에러 0' + (pe10.length ? ' → ' + pe10[0] : ''));
+await pg.evaluate(() => go('set'));
+
+/* 표시 */
+await pg.click('#srm'); await pg.waitForTimeout(60);
+is((await S(pg)).showRoman === false && await pg.evaluate(() => document.getElementById('srm').getAttribute('aria-pressed')) === 'false', '병음·가나 끄기 — 켬/끔은 aria-pressed');
+await pg.evaluate(() => go('book')); await pg.waitForTimeout(80);
+const rv = await pg.evaluate(() => ({ roman: [...document.querySelectorAll('#view .roman')].filter(e => e.offsetParent).length, pr: [...document.querySelectorAll('#view .pr')].filter(e => e.offsetParent).length }));
+is(rv.roman === 0 && rv.pr > 0, '표현집 — 병음은 숨고 한글 발음은 남는다 (' + JSON.stringify(rv) + ')');
+await pg.evaluate(() => go('set')); await pg.click('#sp'); await pg.evaluate(() => go('book')); await pg.waitForTimeout(80);
+is(!(await pg.$('#view .pr')), '한글 발음 끄기 → 숨는다');
+await pg.evaluate(() => go('set')); await pg.click('#srm'); await pg.click('#sp');
+await pg.click('[data-set="dirPhrase"][data-v="t"]'); await pg.click('[data-set="autoRepeat"][data-v="3"]'); await pg.waitForTimeout(50);
+await pg.evaluate(() => { SES = null; window.__SPOKE = []; go('home'); }); await pg.click('[data-act="start"], [data-act="extra"]'); await pg.waitForTimeout(200);
+const c11 = await pg.evaluate(() => SES.list[0]); let spk = await spoken();
+is(await pg.evaluate(() => document.querySelector('[data-x="front"]').textContent) === c11.t && !(await text(pg)).includes(c11.ko), '표현 카드 외국어 → 뜻 — 외국어가 앞, 뜻은 숨김');
+is(spk.length === 3 && spk.every(x => x === c11.t), '카드가 나오면 저절로 읽는다 · 반복 3번 (' + spk.length + ')');
+await pg.click('[data-act="show"]'); await pg.waitForTimeout(100);
+is((await text(pg)).includes(c11.ko) && (await spoken()).length === 3, '뜻 보기 → 뜻이 나온다 (다시 읽지 않는다)');
+await pg.evaluate(() => go('set')); await pg.click('#sap'); await pg.click('[data-set="dirPhrase"][data-v="ko"]'); await pg.waitForTimeout(50);
+is(await pg.evaluate(() => [...document.querySelectorAll('[data-set="autoRepeat"]')].every(b => b.disabled)), '자동 듣기를 끄면 반복 칸은 잠긴다');
+await pg.evaluate(() => { SES = null; window.__SPOKE = []; go('home'); }); await pg.click('[data-act="start"], [data-act="extra"]'); await pg.click('[data-act="show"]'); await pg.waitForTimeout(150);
+is((await spoken()).length === 0, '자동 듣기 끔 → 정답 보기에서도 읽지 않는다');
+await pg.click('#view [data-act="say"]'); await pg.waitForTimeout(150);
+is((await spoken()).length === 1, '듣기 단추는 그대로 한 번 읽는다');
+await pg.evaluate(() => { SES = null; setPref('autoPlay', true); setPref('autoRepeat', 1); setPref('dirVocab', 'ko'); window.__SPOKE = []; go('vocab'); }); await pg.click('[data-act="vstart"]'); await pg.waitForTimeout(150);
+const wv = await pg.evaluate(() => VS.list[0]);
+is(await pg.evaluate(() => document.querySelector('[data-x="front"]').textContent) === wv.ko && !(await text(pg)).includes(wv.t) && (await spoken()).length === 0, '단어 카드 뜻 → 외국어 — 뜻이 앞, 단어는 숨기고 읽지 않는다');
+await pg.click('[data-act="vflip"]'); await pg.waitForTimeout(150);
+is((await text(pg)).includes(wv.t) && (await spoken()).join() === wv.t, '뒤집으면 단어가 나오고 그때 읽는다');
+await pg.click('[data-act="vstop"]');
+
+/* 학습 */
+await pg.evaluate(() => go('set')); await pg.click('[data-act="slang"][data-l="zh"]'); await pg.waitForTimeout(60);
+at = await attrs(); st = await S(pg);
+is(st.lang === 'zs' && at.langs === 'zs,en,ja' && st.langsOn.join() === 'zs,en,ja', '쓰는 언어에서 지금 언어(번체)를 빼면 숨기고 첫 남은 언어(간체)로');
+for (const l of ['zs', 'en']) await pg.click('[data-act="slang"][data-l="' + l + '"]');
+await pg.click('[data-act="slang"][data-l="ja"]'); await pg.waitForTimeout(80);
+st = await S(pg);
+is(st.langsOn.join() === 'ja' && st.lang === 'ja' && await pg.evaluate(() => document.getElementById('langs').hidden), '마지막 한 언어는 못 뺀다 · 하나만 남으면 언어 칸을 숨긴다');
+for (const l of ['zh', 'zs', 'en']) await pg.click('[data-act="slang"][data-l="' + l + '"]');
+await pg.waitForTimeout(50);
+is((await attrs()).langs === 'zh,zs,en,ja' && (await S(pg)).lang === 'ja', '다시 켜면 돌아온다 (고른 언어는 그대로)');
+await pg.selectOption('#dg', '20'); await pg.selectOption('#spg', 'vocab'); await pg.click('[data-set="quizLen"][data-v="5"]');
+await pg.click('[data-act="stopic"][data-id="time"]'); await pg.click('[data-act="stopic"][data-id="food"]'); await pg.waitForTimeout(80);
+st = await S(pg);
+is(st.dailyGoal === 20 && st.startPage === 'vocab' && st.quizLen === 5 && st.vTopics.join() === 'time,food', '하루 목표 · 시작 화면 · 퀴즈 문항 수 · 관심 주제를 기억한다');
+await pg.evaluate(() => go('home')); await pg.waitForTimeout(60);
+const goal = await pg.evaluate(() => (document.querySelector('[data-x="goal"]') || {}).innerText || '');
+is(/오늘 목표/.test(goal) && /\/ 20장/.test(goal), '첫 화면에 «오늘 목표 N / 20장» (' + goal.replace(/\n/g, ' ') + ')');
+await pg.evaluate(() => go('vocab')); await pg.waitForTimeout(60);
+const sc10 = await pg.evaluate(() => { const a = vScope(S.lang); return { n: a.length, tps: [...new Set(a.map(w => w.tp))].sort().join() }; });
+is(sc10.tps === 'food,time' && /관심 주제 2개/.test(await text(pg)), '단어장 기본 범위 = 관심 주제 (' + sc10.n + '개)');
+await pg.click('[data-act="vquiz"]'); await pg.waitForTimeout(80);
+is(await pg.evaluate(() => VQZ.qs.length === 5 && VQZ.qs.every(q => ['time', 'food'].includes(q.w.tp))), '퀴즈 5문제 · 관심 주제에서만');
+await pg.evaluate(() => { VQZ = null; });
+await pg.waitForTimeout(1700);
+await pg.reload({ waitUntil:'domcontentloaded' }); await pg.waitForTimeout(1200);
+at = await attrs();
+is(at.page === 'vocab' && at.lt === 'dark' && at.fs === 'xl', '다시 열면 시작 화면(단어장) · 테마 · 글자 크기가 이어진다');
+
+/* 목소리 — 직접 조절 */
+await pg.evaluate(() => go('set')); await pg.selectOption('#pv', 'custom'); await pg.waitForTimeout(80);
+is(!!(await pg.$('#vpitch')) && !!(await pg.$('#vrate')) && await pg.evaluate(() => !!document.querySelector('label[for="vpitch"]') && !!document.querySelector('label[for="vrate"]')), '직접 조절 → 높낮이 · 빠르기 막대 (이름표가 붙어 있다)');
+await pg.fill('#vpitch', '1.4'); await pg.fill('#vrate', '0.8'); await pg.waitForTimeout(50);
+is(await pg.evaluate(() => document.getElementById('vpitchv').textContent) === '1.40', '막대를 움직이면 숫자가 바로 바뀐다');
+await pg.selectOption('#rt', '1'); await pg.waitForTimeout(50);
+await pg.evaluate(() => { window.__SPOKE = []; }); await pg.click('[data-act="vtest"]'); await pg.waitForTimeout(200);
+spk = await pg.evaluate(() => window.__SPOKE.slice(-1)[0]);
+is(spk && spk.pitch === 1.4 && spk.rate === 0.8 && spk.lang === 'ja-JP', '들어 보기 — 높낮이 1.4 · 빠르기(듣기 속도 1 × 0.8)가 소리에 걸린다 (' + JSON.stringify(spk) + ')');
+is(await pg.evaluate(() => { setPref('vPitch', 9); setPref('vRate', -3); return [S.vPitch, S.vRate].join(); }) === '1.6,0.6', '범위 밖 값은 묶는다 (높낮이 1.6 · 빠르기 0.6)');
+
+/* 관리 — 초기화 · 내보내기 · 가져오기 */
+const rec = s => JSON.stringify([s.items, s.vitems, s.days, s.custom, s.opicLog]);
+st = await S(pg); const recBefore = rec(st);
+is(Object.keys(st.items).length >= 1 && Object.keys(st.vitems).length >= 1 && Object.keys(st.days).length >= 1, '(준비) 학습 기록이 있다 — 카드 ' + Object.keys(st.items).length + ' · 단어 ' + Object.keys(st.vitems).length + ' · 날짜 ' + Object.keys(st.days).length);
+const ex = JSON.parse(await pg.evaluate(() => exportSettings()));
+is(ex.app === 'lingo-settings' && ex.settings.persona === 'custom' && !('items' in ex.settings) && !('vitems' in ex.settings) && !('days' in ex.settings) && !('items' in ex), '내보내기 — 설정 열쇠만 (학습 기록 없음)');
+dlg.ans = false; await pg.evaluate(() => go('set')); await pg.click('[data-act="sreset"]'); await pg.waitForTimeout(80);
+is(dlg.n === 1 && (await S(pg)).persona === 'custom', '초기화는 먼저 묻는다 — 취소하면 그대로');
+dlg.ans = true; await pg.click('[data-act="sreset"]'); await pg.waitForTimeout(100);
+st = await S(pg); at = await attrs();
+is(st.persona === 'auto' && st.theme === 'light' && st.fontSize === 'md' && st.startPage === 'home' && st.vTopics.length === 0 && st.autoPlay === true && at.lt === 'light' && at.fs === 'md', '초기화 → 설정이 기본값으로 · 화면도 바로');
+is(rec(st) === recBefore, '초기화해도 학습 기록(카드·단어·날짜·내 표현·OPIc)은 그대로');
+await pg.fill('#seti', '{이건 설정이 아님'); await pg.click('[data-act="simp"]'); await pg.waitForTimeout(60);
+is(/읽지 못했습니다/.test(await pg.evaluate(() => document.getElementById('smsg').textContent)) && rec(await S(pg)) === recBefore, '깨진 글 → «읽지 못했습니다» · 아무것도 안 바뀐다');
+await pg.fill('#seti', JSON.stringify({ items: {}, vitems: {}, days: {}, custom: [] })); await pg.click('[data-act="simp"]'); await pg.waitForTimeout(60);
+is(/가져올 수 있는 설정이 없습니다/.test(await pg.evaluate(() => document.getElementById('smsg').textContent)) && rec(await S(pg)) === recBefore, '학습 기록 열쇠만 든 글 → 거절 · 기록은 그대로');
+const badImp = { app:'lingo-settings', items:{}, settings: { theme:'neon', fontSize:'xl', accent:'pink', vPitch: 9, vRate:'abc', autoRepeat: 7, quizLen:'20', langsOn:['xx', 'en', 'en'], vTopics:['time', 'nope'], voice:{ zh:'tw1', xx:'y', en: 5 }, autoPlay:'yes', persona:'robot', items:{ 'zh:p:x':{ b:6 } }, vitems:{}, days:{}, hacker: 1 } };
+await pg.fill('#seti', JSON.stringify(badImp)); await pg.click('[data-act="simp"]'); await pg.waitForTimeout(80);
+st = await S(pg); const msg = await pg.evaluate(() => document.getElementById('smsg').textContent);
+is(st.fontSize === 'xl' && st.accent === 'pink' && st.vPitch === 1.6 && st.quizLen === 20 && st.langsOn.join() === 'en' && st.lang === 'en' && st.vTopics.join() === 'time' && JSON.stringify(st.voice) === '{"zh":"tw1"}',
+  '가져오기 — 맞는 값은 걸고, 범위 값은 묶고(높낮이 9 → 1.6), 목록은 아는 것만 (언어 · 주제 · 목소리)');
+is(st.theme === 'light' && st.vRate === 1 && st.autoRepeat === 1 && st.autoPlay === true && st.persona === 'auto' && !('hacker' in st), '가져오기 — 허용 목록 밖(neon · 7 · robot · "yes" · 글자 빠르기)과 모르는 열쇠는 버린다');
+is(rec(st) === recBefore && /건너뛰었습니다/.test(msg), '가져오기는 학습 기록을 만지지 않는다 · 건너뛴 개수를 말한다 (' + msg + ')');
+await pg.setInputFiles('#setf', { name:'lingo-settings.json', mimeType:'application/json', buffer: Buffer.from(JSON.stringify({ settings: { theme:'dark', langsOn:['zh', 'zs', 'en', 'ja'] } })) }); await pg.waitForTimeout(250);
+st = await S(pg);
+is(st.theme === 'dark' && (await attrs()).lt === 'dark' && st.langsOn.length === 4 && rec(st) === recBefore, '파일에서 가져오기도 같은 검사 · 바로 적용');
+await pg.click('[data-act="sexpt"]'); await pg.waitForTimeout(60);
+is(JSON.parse(await pg.inputValue('#setx')).settings.theme === 'dark', '«글로 보기» — 지금 설정을 글로 보여 준다');
+await pg.waitForTimeout(1700);
+const up10 = await pg.evaluate(() => window.__L.calls.filter(c => c.op === 'upsert').slice(-1)[0]);
+is(up10 && up10.row.data.theme === 'dark' && up10.row.data.items['zh:p:x'] && up10.row.email === 'eng@test.local', '설정도 같은 서버 행(lingo_state)에 — 새 표 없음 · 기록과 함께');
+is(await pg.evaluate(() => [...document.querySelectorAll('#view .sw, #view .seg button, #view .accs button')].every(b => b.hasAttribute('aria-pressed'))) && await pg.evaluate(() => [...document.querySelectorAll('#view select, #view input, #view textarea')].every(e => e.id && document.querySelector('label[for="' + e.id + '"]'))), '켬/끔·고르기 칸은 aria-pressed · 입력 칸마다 이름표(label for)');
+is(pe10.length === 0, 'JS 에러 0' + (pe10.length ? ' → ' + pe10[0] : ''));
 await ctx.close();
 
 await browser.close(); srv.close();
