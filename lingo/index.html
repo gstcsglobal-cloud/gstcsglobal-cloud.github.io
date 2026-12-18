@@ -8,8 +8,9 @@
 <link rel="stylesheet" href="https://gstcsglobal-cloud.github.io/assets/vendor/pretendard/pretendardvariable-dynamic-subset.css">
 <script src="https://gstcsglobal-cloud.github.io/assets/core.js?v=201"></script>
 <script>/* 학습 앱은 효과 층을 쓰지 않는다 — 휴대폰에서 가볍게(core 의 고장 분석과 같은 판정에 경로를 더한다) */ if(window.GST) GST.FX_OFF=/^\/(fault|lingo)\//;</script>
-<script src="content.js"></script>
-<script src="pron.js"></script>
+<script src="content.js?v=220"></script>
+<script src="pron.js?v=220"></script>
+<script src="vocab.js?v=220"></script>
 <!--
   CS 현장 언어 부스터 (v213 · 사용자 요청 「대만어·영어·일어 단기에 능력치 상승」)
   ─ 일반 회화가 아니라 «현장에서 실제로 쓰는 문장·용어»만. 하루 5분 + 출장 전 집중.
@@ -19,12 +20,14 @@
     ⚠ 카카오톡 안의 브라우저는 음성 인식을 막는 경우가 많다 — 못 쓰면 «Chrome·Safari 로 여세요»라고 말한다.
   ─ AI(대화 연습·말 준비·메일 교정) = 엣지펑션 lingo-ai. 회사 자료를 보내지 않는다 — 사람이 친 문장만 간다.
   ─ 화면 문구는 한국어만(사용자 확정 — 학습자는 한국인 엔지니어).
+  ─ v220: 중국어 간체(본토 보통화 · zs) · 목소리 종류(남자·여자·노인·아가씨·학생) · 단어장(vocab.js · 따로 도는 복습 상자).
 -->
 <style>
 :root{--bg:#F4F6F8;--card:#FFFFFF;--line:#E1E5EA;--ink:#121A26;--ink2:#2E3A4B;--mut:#5A6678;--navy:#0F1B2A;--navy2:#16263A;--acc:#0B6B74;--acc-soft:#E2F3F3;--ok:#0F5E2E;--bad:#8A2E1C;--warn:#B45309;--gold:#F5B14C;--r:14px}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg) !important;color:var(--ink);font-family:'Pretendard Variable',Pretendard,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;-webkit-text-size-adjust:100%}
 [lang="zh-TW"]{font-family:'PingFang TC','Noto Sans TC','Microsoft JhengHei','Pretendard Variable',sans-serif}
+[lang="zh-CN"]{font-family:'PingFang SC','Noto Sans SC','Microsoft YaHei','Pretendard Variable',sans-serif}
 [lang="ja"]{font-family:'Hiragino Sans','Noto Sans JP','Yu Gothic UI','Meiryo','Pretendard Variable',sans-serif}
 button{font-family:inherit;cursor:pointer}
 .app{max-width:560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
@@ -33,8 +36,8 @@ button{font-family:inherit;cursor:pointer}
 .top h1{margin:0;font-size:18px;font-weight:800;letter-spacing:-.3px}
 .top .sub{font-size:12px;color:#A9B7C8;margin-top:2px}
 .streak{display:flex;align-items:center;gap:6px;background:#1E2E43;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;white-space:nowrap}
-.langs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:#1E2E43;padding:4px;border-radius:12px;margin-top:12px}
-.langs button{min-height:40px;border:0;border-radius:9px;background:transparent;color:#C4D0DE;font-size:14px;font-weight:600}
+.langs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:#1E2E43;padding:4px;border-radius:12px;margin-top:12px}
+.langs button{min-height:40px;border:0;border-radius:9px;background:transparent;color:#C4D0DE;font-size:13px;font-weight:600;padding:0 2px}
 .langs button[aria-pressed="true"]{background:#fff;color:var(--navy);font-weight:800}
 main{flex:1;padding:16px 16px 96px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
@@ -47,7 +50,7 @@ main{flex:1;padding:16px 16px 96px}
 .btn.bad{color:var(--bad)}
 .btn:disabled{opacity:.5;cursor:default}
 .btn.full{width:100%}
-.ib{width:44px;height:40px;border:1px solid #D4DAE1;background:#fff;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.ib{width:44px;height:40px;border:1px solid #D4DAE1;background:#fff;color:var(--ink);border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex:none}   /* 색을 못박는다 — core 의 다크 기본이 단추 글자를 흰색으로 물려 흰 바탕에 듣기 아이콘이 안 보였다(v220 에 발견) */
 .ib.pri{background:var(--acc);border-color:var(--acc)}
 .ib.rec{background:var(--bad);border-color:var(--bad);animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.6}}
@@ -80,7 +83,7 @@ textarea,input[type=text],select{width:100%;font:inherit;font-size:15px;border:1
 textarea{min-height:110px;resize:vertical}
 label.lb{display:block;font-size:13px;font-weight:700;margin:10px 0 6px}
 nav.bot{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:6px 4px calc(8px + env(safe-area-inset-bottom));z-index:6}
-nav.bot .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav.bot .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
 nav.bot button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;font-size:11px;color:var(--mut);min-height:48px}
 nav.bot button[aria-current="page"]{color:var(--acc);font-weight:800}
 .toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;z-index:20;max-width:90vw;text-align:center}
@@ -97,6 +100,9 @@ nav.bot button[aria-current="page"]{color:var(--acc);font-weight:800}
 .bar{display:grid;grid-template-columns:70px 1fr 34px;gap:8px;align-items:center;font-size:13px;margin-top:6px}
 .rec-big{width:100%;min-height:64px;border:0;border-radius:16px;background:var(--bad);color:#fff;font-size:17px;font-weight:800}
 .rec-big.go{background:var(--acc)}
+.flip{font-size:30px;font-weight:800;line-height:1.3;text-align:center;margin:10px 0 4px;word-break:keep-all}
+.opt{display:block;width:100%;text-align:left;min-height:48px;border:1px solid #D4DAE1;background:#fff;border-radius:12px;padding:8px 14px;font-size:16px;margin-top:8px;color:var(--ink)}
+.opt.right{border-color:var(--ok);background:#E7F4EC;font-weight:800}.opt.wrong{border-color:var(--bad);background:#FDE7E2}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
 </head>
@@ -109,7 +115,8 @@ nav.bot button[aria-current="page"]{color:var(--acc);font-weight:800}
       <div class="streak" id="streak" title="연속 학습 일수"></div>
     </div>
     <div class="langs" role="group" aria-label="학습 언어" id="langs">
-      <button type="button" data-lang="zh">繁體中文</button>
+      <button type="button" data-lang="zh" title="대만 화어 (번체)">繁體中文</button>
+      <button type="button" data-lang="zs" title="중국 본토 보통화 (간체)">简体中文</button>
       <button type="button" data-lang="en">English</button>
       <button type="button" data-lang="ja">日本語</button>
     </div>
@@ -118,6 +125,7 @@ nav.bot button[aria-current="page"]{color:var(--acc);font-weight:800}
 </div>
 <nav class="bot" aria-label="주요 메뉴"><div class="in" id="nav">
   <button type="button" data-go="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>오늘</button>
+  <button type="button" data-go="vocab"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="14" height="15" rx="2"/><path d="M7 2h12a2 2 0 0 1 2 2v13"/><path d="M7 10h6M7 14h4"/></svg>단어장</button>
   <button type="button" data-go="book"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg>표현집</button>
   <button type="button" data-go="chat"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"/></svg>AI 회화</button>
   <button type="button" data-go="opic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15l-3.5 2 1-4-3-2.7 4-.3L12 6l1.5 4 4 .3-3 2.7 1 4z"/><circle cx="12" cy="12" r="10"/></svg>OPIc</button>
@@ -127,7 +135,13 @@ nav.bot button[aria-current="page"]{color:var(--acc);font-weight:800}
 if(!window.GST){document.body.insertAdjacentHTML('afterbegin','<div style="background:#7f1d1d;color:#fff;padding:10px 16px;font:13px sans-serif">⚠️ 화면 모듈(core.js)을 불러오지 못했습니다 — 새로고침해 주세요</div>');throw new Error('GST core missing');}
 GST.authGate();
 const C=window.LINGO, esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const LN={zh:{name:'중국어(번체)',code:'zh-TW',attr:'zh-TW',t:'zh',r:'zhp'},en:{name:'영어',code:'en-US',attr:'en',t:'en',r:''},ja:{name:'일본어',code:'ja-JP',attr:'ja',t:'ja',r:'jar'}};
+/* zh = 대만 화어(번체) · zs = 본토 보통화(간체 · v220). zs 의 읽는 법은 zsp(본토 읽기가 다를 때만 있음) → 없으면 zhp.
+   ⚠ 학습 기록 열쇠가 «언어:카드»라 zh 기록은 그대로 남고 zs 는 따로 쌓인다(같은 표현도 두 말에서 따로 익힌다). */
+const LN={zh:{name:'중국어(번체)',code:'zh-TW',attr:'zh-TW',t:'zh',r:'zhp',tip:'tip'},zs:{name:'중국어(간체)',code:'zh-CN',attr:'zh-CN',t:'zs',r:'zsp',r2:'zhp',tip:'tipzs'},
+  en:{name:'영어',code:'en-US',attr:'en',t:'en',r:'',tip:'tip'},ja:{name:'일본어',code:'ja-JP',attr:'ja',t:'ja',r:'jar',tip:'tip'}};
+const LANGS=['zh','zs','en','ja'];
+const isZh=l=>l==='zh'||l==='zs';
+const rdOf=(x,L)=>L.r?(x[L.r]||(L.r2?x[L.r2]:'')||''):'';
 const BOX=[0,1,2,4,7,15,30];          /* 상자별 다음 복습까지 날 수 — 맞히면 한 칸 위, 틀리면 1 상자로 */
 const $=s=>document.querySelector(s), view=$('#view');
 
@@ -138,7 +152,7 @@ const TODAY=ymd();
 
 /* ─────────── 상태 · 저장(이 PC + 서버 중 최신) ─────────── */
 let ME='', S=null, saveT=null, serverOK=null;
-const fresh=()=>({v:1,ts:0,lang:'zh',newPerDay:3,rate:0.9,items:{},days:{},custom:[],showPron:true,opicTarget:'IH',opicLog:[]});
+const fresh=()=>({v:1,ts:0,lang:'zh',newPerDay:3,rate:0.9,items:{},days:{},custom:[],showPron:true,opicTarget:'IH',opicLog:[],persona:'auto',vNewPerDay:10,vitems:{}});
 const lsKey=()=>'gst_lingo:'+(ME||'_');
 function loadLocal(){ try{ const j=JSON.parse(localStorage.getItem(lsKey())||'null'); return j&&j.v?j:null; }catch(e){ return null; } }
 async function loadAll(){
@@ -167,8 +181,8 @@ async function pushServer(){
 /* ─────────── 카드(표현 + 용어 + 내가 만든 표현) ─────────── */
 function allCards(lang){
   const L=LN[lang], out=[];
-  C.phrases.forEach(p=>out.push({key:'p:'+p.id,kind:'p',cat:p.cat,ko:p.ko,t:p[L.t],r:L.r?p[L.r]:''}));
-  C.terms.forEach(t=>out.push({key:'t:'+t.id,kind:'t',cat:'term',ko:t.ko,t:t[L.t],r:L.r?t[L.r]:'',tip:t.tip||''}));
+  C.phrases.forEach(p=>out.push({key:'p:'+p.id,kind:'p',cat:p.cat,ko:p.ko,t:p[L.t],r:rdOf(p,L)}));
+  C.terms.forEach(t=>out.push({key:'t:'+t.id,kind:'t',cat:'term',ko:t.ko,t:t[L.t],r:rdOf(t,L),tip:t[L.tip]||t.tip||''}));
   (S.custom||[]).filter(c=>c.lang===lang).forEach(c=>out.push({key:'c:'+c.id,kind:'c',cat:'mine',ko:c.ko,t:c.t,r:c.r||''}));
   return out;
 }
@@ -196,25 +210,75 @@ if('speechSynthesis' in window){ loadVoices(); try{ speechSynthesis.addEventList
 /* 왜: u.lang 만 정하고 목소리를 못 고르면 많은 휴대폰(특히 삼성 기본 TTS)이 «기본 = 한국어» 목소리로
    외국어를 읽는다 — 한국인 발음으로 들려 공부가 안 된다. 그래서 ① 그 언어 목소리를 반드시 골라 붙이고
    ② 없으면 한국어 목소리로 읽지 말고 설치 방법을 보여 주며 ③ 사람이 목소리를 직접 고를 수 있게 한다. */
-const VOK={zh:['zh-tw','zh-hant','cmn-hant-tw','zh-cn','cmn-hans-cn','zh-hans','zh-sg','cmn'],en:['en-us','en-gb','en-au','en-ca','en-ie','en-in','en'],ja:['ja-jp','ja']};
+const VOK={zh:['zh-tw','zh-hant','cmn-hant-tw','zh-cn','cmn-hans-cn','zh-hans','zh-sg','cmn'],
+  /* 본토(간체)는 보통화 목소리 먼저 — 없으면 대만 목소리(같은 보통화라 간체 글도 바르게 읽는다). 광둥어는 둘 다 제외 */
+  zs:['zh-cn','cmn-hans-cn','zh-hans','zh-sg','cmn-hans','cmn','zh-tw','zh-hant','cmn-hant-tw'],
+  en:['en-us','en-gb','en-au','en-ca','en-ie','en-in','en'],ja:['ja-jp','ja']};
 const vlang=v=>String(v.lang||'').toLowerCase().replace(/_/g,'-');
 /* 중국어: 대만 화어(zh-TW) 먼저, 없으면 보통화(zh-CN) — 광둥어(zh-HK·yue)는 다른 말이라 고르지 않는다 */
-function voicesFor(lang){ const ok=VOK[lang]; return VOICES.filter(v=>{ const l=vlang(v); if(lang==='zh'&&/hk|yue/.test(l)) return false; return ok.some(k=>l===k||l.startsWith(k+'-')); }); }
+function voicesFor(lang){ const ok=VOK[lang]; return VOICES.filter(v=>{ const l=vlang(v); if(isZh(lang)&&/hk|yue/.test(l)) return false; return ok.some(k=>l===k||l.startsWith(k+'-')); }); }
 const GOOD=/natural|neural|enhanced|premium|siri|google|online|wavenet/i;
-function voiceFor(lang){
-  if(!VOICES.length) loadVoices();
-  const pool=voicesFor(lang); if(!pool.length) return null;
-  const pick=(S.voice||{})[lang]; if(pick){ const v=pool.find(x=>x.name===pick); if(v) return v; }
-  const ok=VOK[lang], rank=v=>{ const i=ok.indexOf(vlang(v)); return (i<0?50:i)*10-(GOOD.test(v.name)?5:0)-(v.localService===false?1:0); };
-  return pool.slice().sort((a,b)=>rank(a)-rank(b))[0];
+const vidx=(lang,v)=>{ const l=vlang(v); return VOK[lang].findIndex(k=>l===k||l.startsWith(k+'-')); };
+/* 말투(지역)가 성별보다 먼저 — 번체는 대만 목소리, 간체는 본토 목소리 안에서 성별을 고른다(대만 글을 본토 남자 목소리로 읽지 않는다) */
+const VHOME={zh:3,zs:6};
+const vrank=lang=>{ const ok=VOK[lang]; return v=>{ const i=ok.indexOf(vlang(v)); return (i<0?50:i)*10-(GOOD.test(v.name)?5:0)-(v.localService===false?1:0); }; };
+/* ─── 목소리 종류(v220 · 사용자 «남자·여자·노인·아가씨·학생») ───
+   브라우저 음성은 «나이»를 만들 수 없다 — 그래서 ① 이름으로 남·여 목소리를 고르고 ② 높낮이(pitch)·빠르기(rate)로 나이를 흉내 낸다.
+   ⚠ v218 규칙은 그대로: 다른 언어 목소리로는 절대 넘어가지 않는다. 원하는 성별이 없으면 그 언어의 가장 좋은 목소리로 높낮이만 바꾸고 «그렇다»고 말한다.
+   ⚠ 사람이 언어별로 직접 고른 목소리(S.voice)가 성별보다 먼저다. */
+const PERSONA={
+  auto:{name:'자동',g:'',pitch:1,rate:1},
+  man:{name:'남자',g:'m',pitch:1,rate:1},
+  woman:{name:'여자',g:'f',pitch:1,rate:1},
+  old:{name:'노인',g:'m',pitch:0.7,rate:0.85},
+  lady:{name:'아가씨',g:'f',pitch:1.25,rate:1.02},
+  student:{name:'학생',g:'',pitch:1.4,rate:1.08}
+};
+const PKEYS=Object.keys(PERSONA);
+const persona=()=>PERSONA[S&&S.persona]||PERSONA.auto;
+/* 이름으로 성별 가늠 — Windows(Microsoft …)·macOS/iOS·Android(Google)·Chrome 에서 흔한 이름만. 모르면 '' (가르지 않는다) */
+const VF=['xiaoxiao','xiaoyi','xiaochen','xiaohan','xiaomeng','xiaomo','xiaoqiu','xiaorui','xiaoshuang','xiaoxuan','xiaoyan','xiaoyou','xiaozhen','xiaobei','xiaoni','huihui','yaoyao','hsiaochen','hsiaoyu','hanhan','tingting','ting-ting','meijia','mei-jia','sinji','lili','yu-shu','yushu','shasha','lanlan',
+  'nanami','aoi','mayu','shiori','haruka','ayumi','sayaka','kyoko','o-ren','oren','mizuki',
+  'aria','jenny','michelle','ana','ashley','cora','elizabeth','emma','jane','nancy','sara','amber','monica','libby','sonia','natasha','zira','hazel','susan','samantha','victoria','karen','moira','tessa','fiona','veena','allison','ava','serena','kate','nicky','zoe','joanna','salli','kimberly','ivy','kendra','heera','catherine','clara','linda','eva','jessa','sabrina','grandma'];
+const VM=['yunxi','yunjian','yunyang','yunfeng','yunhao','yunxia','yunye','yunze','yunjhe','yunyi','kangkang','zhiwei','li-mu','limu','keita','daichi','naoki','otoya','hattori','ichiro','guy','davis','tony','jason','christopher','eric','roger','steffan','andrew','brian','ryan','thomas','george','liam','william','mark','david','james','alex','daniel','fred','aaron','arthur','gordon','oliver','rishi','tom','lee','ralph','junior','albert','bruce','matthew','joey','justin','kevin','russell','ravi','prabhat','sean','connor','mitchell','reed','rocko','eddy','grandpa'];
+/* Android 구글 TTS 의 목소리 코드(이름 끝 x-???) — 알려진 것만 */
+const VAF=/(?:^|-)x-(sfg|iob|tpc|tpf|htm|jab|ccc|cce|ctc|cte|gba|rjs)(?:-|$)/i, VAM=/(?:^|-)x-(iom|iol|tpd|jac|jad|ccd|ctd|gbd|rjm)(?:-|$)/i;
+function vGender(v){
+  const n=String(v&&v.name||'').toLowerCase();
+  if(/female|woman|女|여성|여자/.test(n)) return 'f';
+  if(/\bmale\b|\bman\b|男|남성|남자/.test(n)) return 'm';
+  if(VAF.test(n)) return 'f'; if(VAM.test(n)) return 'm';
+  const w=n.replace(/microsoft|google|apple|online|natural|neural|enhanced|premium|compact|\(.*?\)/g,' ').split(/[^a-z\-]+/).filter(Boolean);
+  if(w.some(x=>VF.includes(x))) return 'f';
+  if(w.some(x=>VM.includes(x))) return 'm';
+  return '';
 }
-const VHELP='<b>휴대폰에 그 언어 목소리를 한 번 설치해 주세요</b><br>· 안드로이드: 설정 → «텍스트 음성 변환»(TTS) 검색 → 기본 엔진을 «Google 음성 인식 및 합성»으로 → 엔진 설정 → 음성 데이터 설치 → 영어·일본어·중국어(대만) 내려받기<br>· 아이폰: 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 언어 고르고 «향상된» 목소리 내려받기<br>· PC: Chrome·Edge 로 열면 대부분 이미 들어 있습니다.<br>설치 뒤 이 화면을 새로 고침하면 «더보기 → 설정»에서 목소리를 고를 수 있습니다.';
+/* 무엇으로 읽나 — {v: 목소리, miss: 원한 성별이 없어 기본 목소리를 쓰는가} */
+function voicePick(lang){
+  if(!VOICES.length) loadVoices();
+  const pool=voicesFor(lang); if(!pool.length) return {v:null,miss:false};
+  const pick=(S.voice||{})[lang]; if(pick){ const v=pool.find(x=>x.name===pick); if(v) return {v,miss:false,manual:true}; }
+  const rk=vrank(lang), best=a=>a.slice().sort((x,y)=>rk(x)-rk(y))[0], g=persona().g;
+  const home=VHOME[lang]?pool.filter(v=>{ const i=vidx(lang,v); return i>=0&&i<VHOME[lang]; }):pool, base=home.length?home:pool;
+  if(g){ const same=base.filter(v=>vGender(v)===g); if(same.length) return {v:best(same),miss:false}; return {v:best(base),miss:true}; }
+  return {v:best(pool),miss:false};
+}
+function voiceFor(lang){ return voicePick(lang).v; }
+/* 설정 화면에 보일 정직한 한 줄 */
+function personaNote(lang){
+  const P=persona(), r=voicePick(lang); if(!r.v) return '';
+  if(r.manual) return '직접 고른 목소리('+r.v.name+')로 읽습니다'+(P.g?' — 목소리 종류의 성별보다 직접 고른 것이 먼저입니다':'')+'.';
+  if(r.miss) return '이 기기에는 '+LN[lang].name+' '+(P.g==='m'?'남자':'여자')+' 목소리가 없어 기본 목소리('+r.v.name+')로 높낮이만 바꿉니다.';
+  return r.v.name+(P.g?' ('+(P.g==='m'?'남자':'여자')+')':'');
+}
+const VHELP='<b>휴대폰에 그 언어 목소리를 한 번 설치해 주세요</b><br>· 안드로이드: 설정 → «텍스트 음성 변환»(TTS) 검색 → 기본 엔진을 «Google 음성 인식 및 합성»으로 → 엔진 설정 → 음성 데이터 설치 → 영어·일본어·중국어(대만·중국) 내려받기<br>· 아이폰: 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 언어 고르고 «향상된» 목소리 내려받기<br>· PC: Chrome·Edge 로 열면 대부분 이미 들어 있습니다.<br>설치 뒤 이 화면을 새로 고침하면 «더보기 → 설정»에서 목소리를 고를 수 있습니다.';
 function speak(text,lang,rate){
   if(!('speechSynthesis' in window)){ toast('이 브라우저는 읽어 주기를 지원하지 않습니다'); return; }
-  const go=()=>{ const v=voiceFor(lang);
+  const go=()=>{ const v=voiceFor(lang), P=persona();
     if(!v){ if(VOICES.length){ showVoiceHelp(lang); return; } }
     try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang=v?v.lang.replace('_','-'):LN[lang].code; if(v) u.voice=v;
-      u.rate=rate||S.rate||0.9;
+      /* 목소리 종류의 나이 흉내 = 높낮이 · 빠르기(듣기 속도 설정에 곱한다) */
+      u.rate=Math.round(Math.min(2,Math.max(0.3,(rate||S.rate||0.9)*P.rate))*100)/100; u.pitch=P.pitch;
       /* 크롬은 cancel() 바로 뒤 speak() 를 가끔 삼킨다 — 잠깐 쉬고 말한다 */
       setTimeout(()=>{ try{ speechSynthesis.resume(); }catch(e){} try{ speechSynthesis.speak(u); }catch(e){ toast('읽어 주지 못했습니다'); } },60);
     }catch(e){ toast('읽어 주지 못했습니다'); } };
@@ -295,7 +359,7 @@ function tools(text,lang,id){ const i=SNIP.push({text,lang})-1;
 /* 한글 발음 — 중국어는 병음에서(성조 숫자·색), 일본어는 로마자에서 만든다(pron.js). 영어는 「발음 자세히」(AI)가 맡는다 */
 function pronHTML(roman,lang){
   if(!roman||S.showPron===false||!window.PRON) return '';
-  if(lang==='zh'){ const a=PRON.zhToHangul(roman); if(!a.some(x=>x.h)) return '';
+  if(isZh(lang)){ const a=PRON.zhToHangul(roman); if(!a.some(x=>x.h)) return '';
     return '<div class="pr"><span class="sr">한글 발음 </span>'+a.map(x=>x.raw!=null?esc(x.raw):'<span class="t'+x.t+'">'+esc(x.h)+(x.t?'<sup>'+x.t+'</sup>':'')+'</span>').join('')+'</div>'; }
   if(lang==='ja'){ const h=PRON.jaToHangul(roman); return h?'<div class="pr"><span class="sr">한글 발음 </span>'+esc(h)+'</div>':''; }
   return '';
@@ -486,17 +550,21 @@ function vMail(){
 
 /* ─────────── 화면: 더보기(기록 · 설정 · 메일) ─────────── */
 function vMore(){
-  const rows=['zh','en','ja'].map(l=>{ const cs=allCards(l), kn=cs.filter(c=>{const s=st(l,c.key);return s&&s.b>=3;}).length, sn=cs.filter(c=>st(l,c.key)).length;
-    return '<div style="padding:8px 0;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;font-size:14px"><b>'+LN[l].name+'</b><span class="mut">익힘 '+kn+' · 본 카드 '+sn+' / '+cs.length+'</span></div><div class="prog" style="margin-top:6px"><i style="width:'+(cs.length?Math.round(100*kn/cs.length):0)+'%"></i></div></div>'; }).join('');
+  const rows=LANGS.map(l=>{ const cs=allCards(l), kn=cs.filter(c=>{const s=st(l,c.key);return s&&s.b>=3;}).length, sn=cs.filter(c=>st(l,c.key)).length;
+    const vs=vStats(l,vWords(l));
+    return '<div style="padding:8px 0;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;font-size:14px"><b>'+LN[l].name+'</b><span class="mut">익힘 '+kn+' · 본 카드 '+sn+' / '+cs.length+' · 단어 '+vs.known+' / '+vs.total+'</span></div><div class="prog" style="margin-top:6px"><i style="width:'+(cs.length?Math.round(100*kn/cs.length):0)+'%"></i></div></div>'; }).join('');
   let cal=''; for(let k=27;k>=0;k--){ const d=addDays(TODAY,-k), n=S.days[d]||0; cal+='<i class="'+(n>=15?'l3':n>=6?'l2':n>0?'l1':'')+'" title="'+d+' · '+n+'장"></i>'; }
-  const vz=['zh','en','ja'].map(l=>LN[l].name+' '+(voiceFor(l)?'있음':'없음')).join(' · ');
+  const vz=LANGS.map(l=>LN[l].name+' '+(voiceFor(l)?'있음':'없음')).join(' · ');
   view.innerHTML='<div class="card"><div class="grid2"><button type="button" class="btn" data-go="say">말 준비</button><button type="button" class="btn" data-go="mail">메일·보고서 교정</button><button type="button" class="btn" data-go="pguide">발음 기초</button><button type="button" class="btn" data-go="book">표현집</button></div></div>'
     +'<div class="card"><div class="h2">내 기록</div><div style="display:flex;gap:16px;margin-bottom:10px"><div><div class="mut">연속 학습</div><b style="font-size:22px">'+streak()+'일</b></div><div><div class="mut">최근 4주 푼 카드</div><b style="font-size:22px">'+Object.keys(S.days).filter(d=>d>addDays(TODAY,-28)).reduce((a,d)=>a+S.days[d],0)+'장</b></div></div>'
     +'<div class="cal" aria-label="최근 4주 학습량">'+cal+'</div><div style="margin-top:10px">'+rows+'</div></div>'
     +'<div class="card"><div class="h2">설정</div><label class="lb" for="np">하루 새 카드 (표현·용어 각각)</label><select id="np">'+[2,3,5,8].map(n=>'<option'+(n===(S.newPerDay||3)?' selected':'')+'>'+n+'</option>').join('')+'</select>'
+    +'<label class="lb" for="vnp">하루 새 단어 (단어장 · 언어별)</label><select id="vnp">'+[5,10,15,20,30].map(n=>'<option'+(n===(S.vNewPerDay||10)?' selected':'')+'>'+n+'</option>').join('')+'</select>'
     +'<label class="lb" for="sp"><input type="checkbox" id="sp"'+(S.showPron!==false?' checked':'')+' style="width:auto;margin-right:6px">한글 발음 보이기 (중국어·일본어)</label>'
+    +'<label class="lb" for="pv">목소리 종류</label><select id="pv">'+PKEYS.map(k=>'<option value="'+k+'"'+(k===(S.persona||'auto')?' selected':'')+'>'+PERSONA[k].name+'</option>').join('')+'</select>'
+    +'<p class="note" style="margin:4px 0 0">남자·여자는 기기에 있는 목소리 중에서 고릅니다. <b>노인·아가씨·학생은 실제 그 나이의 목소리가 아니라 높낮이·빠르기로 흉내 낸 것</b>입니다(기기에 따라 높낮이가 안 바뀌는 목소리도 있습니다). 아래 언어별 «들어 보기»로 확인하세요.</p>'
     +'<label class="lb" for="rt">듣기 속도</label><select id="rt">'+[[0.7,'아주 천천히'],[0.85,'천천히'],[0.9,'보통 (권장)'],[1,'원어민 속도']].map(([v,n])=>'<option value="'+v+'"'+(v===(S.rate||0.9)?' selected':'')+'>'+n+'</option>').join('')+'</select>'
-    +['zh','en','ja'].map(l=>{ const pool=voicesFor(l), cur=voiceFor(l); return '<label class="lb" for="vc'+l+'">'+LN[l].name+' 목소리</label>'+(pool.length?'<div style="display:flex;gap:6px"><select id="vc'+l+'" data-vl="'+l+'" style="flex:1"><option value="">자동 ('+esc(cur?cur.name:'')+')</option>'+pool.map(v=>'<option value="'+esc(v.name)+'"'+(((S.voice||{})[l])===v.name?' selected':'')+'>'+esc(v.name)+' · '+esc(v.lang)+'</option>').join('')+'</select><button type="button" class="btn" data-act="vtest" data-l="'+l+'">들어 보기</button></div>':'<p class="note" style="margin:4px 0 0;color:var(--bad)">이 기기에 없음 — 한국어 목소리로 읽지 않습니다. <button type="button" class="pbtn" data-act="vhelp" data-l="'+l+'">설치 방법</button></p>'); }).join('')
+    +LANGS.map(l=>{ const pool=voicesFor(l), cur=voiceFor(l), pn=personaNote(l); return '<label class="lb" for="vc'+l+'">'+LN[l].name+' 목소리</label>'+(pool.length?'<div style="display:flex;gap:6px"><select id="vc'+l+'" data-vl="'+l+'" style="flex:1"><option value="">자동 ('+esc(cur?cur.name:'')+')</option>'+pool.map(v=>'<option value="'+esc(v.name)+'"'+(((S.voice||{})[l])===v.name?' selected':'')+'>'+esc(v.name)+' · '+esc(v.lang)+'</option>').join('')+'</select><button type="button" class="btn" data-act="vtest" data-l="'+l+'">들어 보기</button></div>'+(pn?'<p class="note" data-pn="'+l+'" style="margin:4px 0 0">'+esc(pn)+'</p>':''):'<p class="note" style="margin:4px 0 0;color:var(--bad)">이 기기에 없음 — 한국어 목소리로 읽지 않습니다. <button type="button" class="pbtn" data-act="vhelp" data-l="'+l+'">설치 방법</button></p>'); }).join('')
     +'<p class="note" style="margin:12px 0 0">이 기기의 음성: '+esc(vz)+' · 말하기 인식 '+(SR?'가능':'불가 — Chrome·Safari 로 여세요')+'<br>학습 기록: '+(serverOK?'서버에 저장 (다른 기기에서도 이어짐)':'이 기기에만 저장')+(ME?' · '+esc(ME):'')+'</p></div>'
     +'<div class="card note">말하기 점수는 음성 인식이 알아들은 글자를 정답과 견준 참고 점수입니다. AI 대화·말 준비·메일 교정에는 입력한 문장만 전송되며, 회사 자료는 보내지 않습니다.</div>'
     +'<a class="btn full" href="../" style="display:flex;align-items:center;justify-content:center;text-decoration:none">대시보드로</a>';
@@ -592,15 +660,125 @@ async function opicSend(){
 /* ─────────── 화면: 발음 기초 ─────────── */
 function vGuide(){
   SNIP=[]; const L=S.lang, G=(C.pronGuide||{})[L]||[];
-  view.innerHTML='<div class="card"><div class="h2">발음 기초 — '+LN[L].name+'</div><p class="mut" style="margin:0">한국어 화자가 자주 틀리는 소리만 모았습니다. 예시를 듣고 따라 말해 보세요.'+(L==='zh'?' 한글 발음의 숫자는 성조(1~4)이고, 색으로도 구분합니다.':'')+'</p></div>'
+  view.innerHTML='<div class="card"><div class="h2">발음 기초 — '+LN[L].name+'</div><p class="mut" style="margin:0">한국어 화자가 자주 틀리는 소리만 모았습니다. 예시를 듣고 따라 말해 보세요.'+(isZh(L)?' 한글 발음의 숫자는 성조(1~4)이고, 색으로도 구분합니다.':'')+'</p></div>'
     +G.map((g,k)=>'<div class="card"><b>'+esc(g.t)+'</b><p style="margin:6px 0 10px;font-size:14px;line-height:1.6">'+esc(g.d)+'</p>'
       +'<div lang="'+LN[L].attr+'" style="font-size:20px;font-weight:700">'+esc(g.ex)+'</div>'+(g.exp?'<div class="roman">'+esc(g.exp)+'</div>'+pronHTML(L==='en'?'':g.exp,L):'')
       +'<div style="margin-top:8px">'+tools(g.ex,L,'g'+k)+'</div><div id="g'+k+'"></div><div id="g'+k+'p"></div></div>').join('');
 }
 
+/* ─────────── 화면: 단어장(v220 · 사용자 «단어장처럼 1000개 단어 공부») ───────────
+   자료 = vocab.js(window.LINGO_VOCAB). 복습 상자는 표현 카드와 «따로»(S.vitems · 하루 새 단어 S.vNewPerDay) —
+   단어 1,000개가 표현 카드 줄에 섞이면 «오늘 5분»이 넘쳐서다. 열쇠는 «언어:단어 id» — 같은 단어도 언어마다 따로 익힌다.
+   저장은 표현과 같은 길(S → localStorage + lingo_state jsonb) — 새 표가 없다. */
+const V=window.LINGO_VOCAB||{topics:[],words:[]};
+const VLN={zh:{t:'zh',r:'p'},zs:{t:'zs',r:'ps',r2:'p'},en:{t:'en',r:''},ja:{t:'ja',r:'jr',k:'jk'}};
+const LVN={1:'기초',2:'일상',3:'현장'};
+let VTOPIC='', VLV=0, VQ='', VS=null, VQZ=null;
+/* 한 단어를 한 언어로 — {id,key,ko,t,r(로마자·병음),k(가나),tp,lv} · 그 언어 글이 없는 단어는 뺀다 */
+function vWords(lang){
+  const M=VLN[lang]; return V.words.map(w=>({id:w.id,key:'v:'+w.id,ko:w.ko,t:w[M.t]||'',r:M.r?(w[M.r]||(M.r2?w[M.r2]:'')||''):'',k:M.k?(w[M.k]||''):'',tp:w.t,lv:+w.lv||0})).filter(w=>w.t);
+}
+const vst=(lang,w)=>(S.vitems||{})[lang+':'+w.id];
+function vScope(lang){ return vWords(lang).filter(w=>(!VTOPIC||w.tp===VTOPIC)&&(!VLV||w.lv===VLV)); }
+function vStats(lang,ws){ let seen=0,known=0; ws.forEach(w=>{ const s=vst(lang,w); if(s){ seen++; if(s.b>=3) known++; } }); return {seen,known,total:ws.length}; }
+function vQueue(lang,ws){
+  const due=[], nw=[]; ws.forEach(w=>{ const s=vst(lang,w); if(s){ if(s.d<=TODAY) due.push(w); } else nw.push(w); });
+  const learnedToday=Object.keys(S.vitems||{}).filter(k=>k.startsWith(lang+':')&&S.vitems[k].f===TODAY).length;
+  const room=Math.max(0,(S.vNewPerDay||10)-learnedToday);
+  return {due:due.slice(0,40),fresh:nw.slice(0,room)};
+}
+function vGrade(lang,w,ok){
+  S.vitems=S.vitems||{}; const k=lang+':'+w.id, s=S.vitems[k]||{b:0,n:0,ok:0,f:TODAY};
+  s.n++; if(ok){ s.ok++; s.b=Math.min(BOX.length-1,(s.b||0)+1); } else s.b=1;
+  s.d=addDays(TODAY,BOX[s.b]); S.vitems[k]=s;
+  S.days[TODAY]=(S.days[TODAY]||0)+1; save();
+}
+const shuf=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+/* 읽는 법 한 덩어리 — 병음 / 가나 + 로마자 · 그 밑에 한글 발음(pron.js) */
+function vRead(w,lang){
+  const r=(w.k?'<span lang="ja">'+esc(w.k)+'</span>'+(w.r?' · ':''):'')+(w.r?esc(w.r):'');
+  return (r?'<div class="roman">'+r+'</div>':'')+pronHTML(w.r,lang);
+}
+function vPlay(w,lang){ const i=SNIP.push({text:w.t,lang})-1; return '<button type="button" class="ib" data-act="say" data-i="'+i+'" aria-label="듣기">'+IC.play+'</button>'; }
+function vVocab(){
+  SNIP=[]; const L=S.lang;
+  if(!V.words.length){ view.innerHTML='<div class="card"><div class="h2">단어장</div><p class="mut" style="margin:0">단어 자료(vocab.js)를 불러오지 못했습니다 — 새로 고침해 주세요.</p></div>'; return; }
+  if(VS&&VS.lang===L){ view.innerHTML=vFlash(); return; }
+  if(VQZ&&VQZ.lang===L){ view.innerHTML=vQuiz(); return; }
+  const all=vWords(L), sc=vScope(L), st0=vStats(L,all), q=vQueue(L,sc), tn=(V.topics.find(t=>t.id===VTOPIC)||{}).name;
+  let h='<div class="card hero"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>'+LN[L].name+' 단어장</b><span class="mut">외운 '+st0.known+' · 본 '+st0.seen+' / 전체 '+st0.total+'</span></div>'
+    +'<div class="prog" style="margin:10px 0 8px"><i style="width:'+(st0.total?Math.round(100*st0.known/st0.total):0)+'%"></i></div>'
+    +'<div class="mut">'+(tn?esc(tn)+' · ':'')+(VLV?LVN[VLV]+' · ':'')+'복습 '+q.due.length+'개 · 새 단어 '+q.fresh.length+'개 (하루 '+(S.vNewPerDay||10)+'개)</div>'
+    +'<div class="grid2" style="margin-top:12px"><button type="button" class="btn pri" data-act="vstart"'+(q.due.length+q.fresh.length?'':' disabled')+'>'+(q.due.length+q.fresh.length?(q.due.length+q.fresh.length)+'개 카드':'오늘 카드 끝')+'</button>'
+    +'<button type="button" class="btn" data-act="vquiz"'+(sc.length>=4?'':' disabled')+'>4지선다 퀴즈</button></div></div>';
+  h+='<input type="text" id="vq" placeholder="단어 찾기 (한국어·외국어·읽는 법)" value="'+esc(VQ)+'" aria-label="단어 찾기" style="margin-bottom:10px">'
+    +'<div class="chips" role="group" aria-label="수준">'+[0,1,2,3].map(n=>'<button type="button" data-act="vlv" data-id="'+n+'" aria-pressed="'+(VLV===n)+'">'+(n?LVN[n]:'전체 수준')+'</button>').join('')+'</div>';
+  if(VQ){ const s=VQ.toLowerCase(), hit=all.filter(w=>(w.ko+' '+w.t+' '+w.r+' '+w.k).toLowerCase().includes(s)).slice(0,60);
+    h+='<div class="card list">'+(hit.length?hit.map(w=>vRow(w,L)).join(''):'<p class="mut" style="margin:0">찾는 단어가 없습니다.</p>')+'</div>';
+  } else if(VTOPIC){
+    h+='<div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px"><b>'+esc(tn||VTOPIC)+'</b><button type="button" class="btn" style="min-height:36px;font-size:13px" data-act="vtopic" data-id="">주제 목록</button></div>'
+      +'<div class="card list">'+(sc.length?sc.map(w=>vRow(w,L)).join(''):'<p class="mut" style="margin:0">이 수준의 단어가 없습니다.</p>')+'</div>';
+  } else {
+    h+='<div class="h2">주제</div>'+V.topics.map(t=>{ const ws=all.filter(w=>w.tp===t.id&&(!VLV||w.lv===VLV)); if(!ws.length) return ''; const s=vStats(L,ws);
+      return '<button type="button" class="opt" data-act="vtopic" data-id="'+esc(t.id)+'"><div style="display:flex;justify-content:space-between;font-size:15px;gap:8px"><b>'+esc(t.name)+'</b><span class="mut">외운 '+s.known+' · 본 '+s.seen+' / '+s.total+'</span></div>'
+        +'<div class="prog" style="margin-top:6px"><i style="width:'+Math.round(100*s.known/s.total)+'%"></i></div></button>'; }).join('')+'<div style="height:12px"></div>';
+  }
+  h+='<div class="card note">카드는 표현 복습과 따로 돕니다(하루 새 단어는 «더보기 → 설정»). 소리는 «목소리 종류» 설정을 따릅니다. 한글 발음은 비슷한 소리일 뿐 — 듣기가 정본입니다.</div>';
+  view.innerHTML=h;
+}
+function vRow(w,L){ const s=vst(L,w);
+  return '<div class="it">'+vPlay(w,L)+'<div class="tx"><div><b lang="'+LN[L].attr+'" style="font-size:18px">'+esc(w.t)+'</b>'+(s&&s.b>=3?' <span class="tag">외움</span>':s?' <span class="tag" style="background:#F2F5F8;color:var(--mut)">봄</span>':'')+(w.lv?' <span class="mut" style="font-size:11px">'+LVN[w.lv]+'</span>':'')+'</div>'
+    +vRead(w,L)+'<div class="ko" style="margin-top:2px">'+esc(w.ko)+'</div></div></div>';
+}
+function vStart(){
+  const L=S.lang, q=vQueue(L,vScope(L)), list=[...shuf(q.due),...q.fresh];
+  if(!list.length){ toast('오늘 할 단어 카드를 다 했습니다'); return; }
+  VS={lang:L,list,i:0,shown:false,ok:0}; vVocab(); vSayCur();
+}
+function vSayCur(){ if(VS&&VS.list[VS.i]) speak(VS.list[VS.i].t,VS.lang); }
+function vFlash(){
+  const L=VS.lang;
+  if(VS.i>=VS.list.length){ const n=VS.list.length, ok=VS.ok; VS=null; return '<div class="card"><div class="h2">끝!</div><p style="margin:0 0 12px">단어 '+n+'장 중 '+ok+'장을 바로 알았습니다.</p><button type="button" class="btn pri full" data-go="vocab">단어장으로</button></div>'; }
+  const w=VS.list[VS.i], tn=(V.topics.find(t=>t.id===w.tp)||{}).name||'', s=vst(L,w);
+  let h='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><span class="tag">'+esc(tn)+(s?'':' · 새 단어')+'</span><span class="mut">'+(VS.i+1)+' / '+VS.list.length+'</span></div>'
+    +'<div lang="'+LN[L].attr+'" class="flip">'+esc(w.t)+'</div><div style="text-align:center">'+vPlay(w,L)+'</div>';
+  if(!VS.shown) h+='<p class="note" style="text-align:center;margin:10px 0">뜻을 먼저 떠올려 본 뒤 뒤집어 보세요.</p><button type="button" class="btn dark full" data-act="vflip">뜻 보기</button>';
+  else h+='<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px;text-align:center">'+vRead(w,L)+'<div class="big" style="margin-top:8px">'+esc(w.ko)+'</div></div>'
+    +'<div class="grid2" style="margin-top:14px"><button type="button" class="btn bad" data-act="vg0">다시</button><button type="button" class="btn pri" data-act="vg1">알았어요</button></div>';
+  return h+'<button type="button" class="btn full" style="margin-top:10px" data-act="vstop">그만하기</button></div>';
+}
+/* 4지선다 — 뜻 고르기(단어 → 한국어 뜻) · 듣고 고르기(소리 → 단어). 보기는 같은 범위에서 섞어 뽑는다(범위가 작으면 언어 전체에서) */
+function vQuizStart(mode){
+  const L=S.lang, sc=vScope(L), all=vWords(L); if(sc.length<1||all.length<4){ toast('퀴즈를 만들 단어가 부족합니다'); return; }
+  const seen=sc.filter(w=>vst(L,w)), base=seen.length>=10?seen:sc, qs=shuf(base).slice(0,10);
+  const pool=sc.length>=4?sc:all, keyOf=w=>mode==='listen'?w.t:w.ko;
+  VQZ={lang:L,mode,i:0,score:0,picked:-1,qs:qs.map(w=>{ const seenK=new Set([keyOf(w)]), wrong=[];
+    for(const x of shuf(pool)){ if(wrong.length>=3) break; const k=keyOf(x); if(!seenK.has(k)){ seenK.add(k); wrong.push(x); } }
+    for(const x of shuf(all)){ if(wrong.length>=3) break; const k=keyOf(x); if(!seenK.has(k)){ seenK.add(k); wrong.push(x); } }
+    return {w,opts:shuf([w,...wrong])}; })};
+  vVocab(); if(mode==='listen') vQuizSay();
+}
+function vQuizSay(){ const q=VQZ&&VQZ.qs[VQZ.i]; if(q) speak(q.w.t,VQZ.lang); }
+function vQuiz(){
+  const L=VQZ.lang;
+  if(!VQZ.mode) return '';
+  if(VQZ.i>=VQZ.qs.length){ const n=VQZ.qs.length, sc=VQZ.score; return '<div class="card" style="text-align:center"><div class="h2">퀴즈 끝</div><div class="lvl" data-x="vscore">'+sc+' / '+n+'</div><p class="mut">'+(sc===n?'모두 맞혔습니다!':sc>=n*0.7?'잘했습니다 — 틀린 단어는 카드로 한 번 더.':'틀린 단어는 다음 카드에 다시 나옵니다.')+'</p>'
+    +'<div class="grid2"><button type="button" class="btn" data-act="vqmode" data-id="'+VQZ.mode+'">한 번 더</button><button type="button" class="btn pri" data-act="vqend">단어장으로</button></div></div>'; }
+  const q=VQZ.qs[VQZ.i], done=VQZ.picked>=0;
+  let h='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><div class="chips" role="group" aria-label="퀴즈 종류" style="margin:0">'
+    +[['mean','뜻 고르기'],['listen','듣고 고르기']].map(([m,n])=>'<button type="button" data-act="vqmode" data-id="'+m+'" aria-pressed="'+(VQZ.mode===m)+'">'+n+'</button>').join('')+'</div><span class="mut">'+(VQZ.i+1)+' / '+VQZ.qs.length+' · '+VQZ.score+'점</span></div>';
+  if(VQZ.mode==='listen') h+='<div style="text-align:center;margin:14px 0"><button type="button" class="btn dark" data-act="vqsay">'+IC.play.replace('currentColor','#fff')+' 다시 듣기</button></div><div class="mut" style="text-align:center">들은 단어를 고르세요</div>';
+  else h+='<div lang="'+LN[L].attr+'" class="flip">'+esc(q.w.t)+'</div><div class="mut" style="text-align:center">뜻을 고르세요</div>';
+  h+=q.opts.map((o,k)=>{ const cls=done?(o===q.w?' right':k===VQZ.picked?' wrong':''):'';
+    return '<button type="button" class="opt'+cls+'" data-act="vqpick" data-k="'+k+'"'+(done?' disabled':'')+(VQZ.mode==='listen'?' lang="'+LN[L].attr+'"':'')+'>'+esc(VQZ.mode==='listen'?o.t:o.ko)+'</button>'; }).join('');
+  if(done) h+='<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><b lang="'+LN[L].attr+'">'+esc(q.w.t)+'</b>'+vRead(q.w,L)+'<div class="ko">'+esc(q.w.ko)+'</div></div>'
+    +'<button type="button" class="btn pri full" style="margin-top:12px" data-act="vqnext">'+(VQZ.i+1<VQZ.qs.length?'다음 문제':'결과 보기')+'</button>';
+  return h+'</div>';
+}
+
 /* ─────────── 라우팅 · 이벤트 ─────────── */
 let PAGE='home';
-const RENDER={home:vHome,book:vBook,chat:vChat,say:vSay,mail:vMail,more:vMore,opic:vOpic,pguide:vGuide};
+const RENDER={home:vHome,vocab:vVocab,book:vBook,chat:vChat,say:vSay,mail:vMail,more:vMore,opic:vOpic,pguide:vGuide};
 function go(p){ PAGE=RENDER[p]?p:'home'; try{ speechSynthesis.cancel(); }catch(e){} if(OP&&OP.rec) recStop();
   document.querySelectorAll('#nav button').forEach(b=>{ const on=b.dataset.go===PAGE||(/^(mail|say|pguide)$/.test(PAGE)&&b.dataset.go==='more'); on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'); });
   render(); window.scrollTo(0,0); }
@@ -608,18 +786,18 @@ function render(){
   $('#today').textContent=new Date().toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'long'});
   $('#streak').innerHTML=IC.fire+'<span>'+streak()+'일 연속</span>';
   document.querySelectorAll('#langs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===S.lang)));
-  if(PAGE!=='book') SNIP=[];
+  if(PAGE!=='book'&&PAGE!=='vocab') SNIP=[];
   RENDER[PAGE]();
 }
 document.addEventListener('click',async ev=>{
   const g=ev.target.closest('[data-go]'); if(g){ go(g.dataset.go); return; }
-  const lb=ev.target.closest('[data-lang]'); if(lb){ S.lang=lb.dataset.lang; save(); if(SES&&SES.lang!==S.lang) SES=null; render(); return; }
+  const lb=ev.target.closest('[data-lang]'); if(lb){ S.lang=LN[lb.dataset.lang]?lb.dataset.lang:'zh'; save(); if(SES&&SES.lang!==S.lang) SES=null; if(VS&&VS.lang!==S.lang) VS=null; if(VQZ&&VQZ.lang!==S.lang) VQZ=null; render(); return; }
   const ct=ev.target.closest('[data-cat]'); if(ct){ BOOKCAT=ct.dataset.cat; BOOKQ=''; vBook(); return; }
   const b=ev.target.closest('[data-act]'); if(!b) return;
   const a=b.dataset.act, sn=SNIP[+b.dataset.i];
   if(a==='vhclose'){ const m=document.getElementById('vhelp'); if(m) m.remove(); return; }
   if(a==='vhelp') return showVoiceHelp(b.dataset.l);
-  if(a==='vtest') return speak({zh:'你好，請問設備現在的狀況怎麼樣？',en:'Hello, could you tell me the current status of the equipment?',ja:'こんにちは、装置の今の状態を教えていただけますか。'}[b.dataset.l],b.dataset.l);
+  if(a==='vtest') return speak({zh:'你好，請問設備現在的狀況怎麼樣？',zs:'你好，请问设备现在的状况怎么样？',en:'Hello, could you tell me the current status of the equipment?',ja:'こんにちは、装置の今の状態を教えていただけますか。'}[b.dataset.l],b.dataset.l);
   if(a==='say'&&sn) return speak(sn.text,sn.lang);
   if(a==='slow'&&sn) return speak(sn.text,sn.lang,0.6);
   if(a==='rec'&&sn) return practice(b,sn.text,sn.lang,document.getElementById(b.dataset.out));
@@ -637,6 +815,21 @@ document.addEventListener('click',async ev=>{
     S.custom.push({id:Date.now().toString(36),lang:OP.lang,ko:o.ko,t:o.text,r:o.roman}); save(); toast('내 표현에 저장했습니다'); return; }
   if(a==='oagain'){ OP.out=null; OP.ans=''; OP.sec=0; return vOpic(); }
   if(a==='oback'){ if(OP&&OP.rec) recStop(); OP=null; return vOpic(); }
+  if(a==='vtopic'){ VTOPIC=b.dataset.id||''; VQ=''; window.scrollTo(0,0); return vVocab(); }
+  if(a==='vlv'){ VLV=+b.dataset.id||0; return vVocab(); }
+  if(a==='vstart') return vStart();
+  if(a==='vflip'){ VS.shown=true; vVocab(); return; }
+  if(a==='vg0'||a==='vg1'){ const w=VS.list[VS.i]; vGrade(VS.lang,w,a==='vg1'); if(a==='vg1') VS.ok++; else VS.list.push(w); VS.i++; VS.shown=false; vVocab(); vSayCur(); return; }
+  if(a==='vstop'){ VS=null; return vVocab(); }
+  if(a==='vquiz') return vQuizStart('mean');
+  if(a==='vqmode') return vQuizStart(b.dataset.id);
+  if(a==='vqsay') return vQuizSay();
+  if(a==='vqpick'){ if(VQZ.picked>=0) return; const q=VQZ.qs[VQZ.i]; VQZ.picked=+b.dataset.k; const ok=q.opts[VQZ.picked]===q.w; if(ok) VQZ.score++;
+    /* 틀린 단어는 이미 본 단어라면 1 상자로 — 내일 카드에 다시 나온다. 맞힌 것은 상자를 건드리지 않는다(퀴즈는 확인용) */
+    if(!ok&&vst(VQZ.lang,q.w)) vGrade(VQZ.lang,q.w,false); else { S.days[TODAY]=(S.days[TODAY]||0)+1; save(); }
+    vVocab(); if(VQZ.mode==='mean') speak(q.w.t,VQZ.lang); return; }
+  if(a==='vqnext'){ VQZ.i++; VQZ.picked=-1; vVocab(); if(VQZ.mode==='listen') vQuizSay(); return; }
+  if(a==='vqend'){ VQZ=null; return vVocab(); }
   if(a==='start') return startSes(false);
   if(a==='extra') return startSes(true);
   if(a==='show'){ SES.shown=true; vHome(); const c=SES.list[SES.i]; speak(c.t,SES.lang); return; }
@@ -666,11 +859,13 @@ document.addEventListener('click',async ev=>{
     MAIL.busy=false; if(PAGE==='mail') vMail(); return; }
   if(a==='copy'){ try{ await navigator.clipboard.writeText(MAIL.out.corrected); toast('복사했습니다'); }catch(e){ toast('복사하지 못했습니다 — 글을 길게 눌러 복사해 주세요'); } return; }
 });
-document.addEventListener('input',ev=>{ if(ev.target.id==='oans'&&OP){ OP.ans=ev.target.value; if(RC) RC.fin=ev.target.value; } if(ev.target.id==='bq'){ BOOKQ=ev.target.value.trim(); const pos=ev.target.selectionStart; vBook(); const q=$('#bq'); q.focus(); try{ q.setSelectionRange(pos,pos); }catch(e){} } });
+document.addEventListener('input',ev=>{ if(ev.target.id==='oans'&&OP){ OP.ans=ev.target.value; if(RC) RC.fin=ev.target.value; } if(ev.target.id==='vq'){ VQ=ev.target.value.trim(); const pos=ev.target.selectionStart; vVocab(); const q=$('#vq'); if(q){ q.focus(); try{ q.setSelectionRange(pos,pos); }catch(e){} } } if(ev.target.id==='bq'){ BOOKQ=ev.target.value.trim(); const pos=ev.target.selectionStart; vBook(); const q=$('#bq'); q.focus(); try{ q.setSelectionRange(pos,pos); }catch(e){} } });
 document.addEventListener('change',ev=>{
   if(ev.target.id==='np'){ S.newPerDay=+ev.target.value; save(); }
   if(ev.target.id==='rt'){ S.rate=+ev.target.value; save(); }
-  if(ev.target.dataset&&ev.target.dataset.vl){ S.voice=S.voice||{}; S.voice[ev.target.dataset.vl]=ev.target.value; save(); }
+  if(ev.target.id==='pv'){ S.persona=PERSONA[ev.target.value]?ev.target.value:'auto'; save(); if(PAGE==='more') vMore(); }
+  if(ev.target.id==='vnp'){ S.vNewPerDay=+ev.target.value; save(); }
+  if(ev.target.dataset&&ev.target.dataset.vl){ S.voice=S.voice||{}; S.voice[ev.target.dataset.vl]=ev.target.value; save(); if(PAGE==='more') vMore(); }
   if(ev.target.id==='sp'){ S.showPron=ev.target.checked; save(); }
   if(ev.target.id==='otg'){ S.opicTarget=ev.target.value; save(); }
 });

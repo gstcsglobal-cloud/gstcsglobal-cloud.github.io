@@ -4,6 +4,9 @@
    ③ 말하기 점수 — 인식된 말과 정답을 견준다(같으면 100 · 빠진 글자를 칠한다) · 인식 못 하는 브라우저에서는 그렇게 말한다
    ④ AI 세 길(chat · say · correct)이 로그인 토큰을 실어 보내고, 오류는 한국어로 «무엇을 하면 되는지» 말한다
    ⑤ 「말 준비」에서 저장한 문장이 표현집 «내 표현»과 복습 카드에 들어간다 ⑥ 서버 표가 없으면 이 기기에만 저장한다고 말한다
+   ⑦ (v220) 중국어 간체(zs · 본토) — 모든 표현에 있고 번체/간체 글자가 섞이지 않는다 · 보통화 목소리 · 기록은 언어별
+   ⑧ (v220) 목소리 종류 — 성별은 이름으로 고르고, 나이는 높낮이·빠르기로 · 다른 언어 목소리로 넘어가지 않는다 · 직접 고른 목소리가 먼저
+   ⑨ (v220) 단어장 — vocab.js 모양 · 주제/수준/찾기 · 카드(따로 도는 상자) · 4지선다 퀴즈
      실행: PW_CHROMIUM=/opt/pw-browsers/chromium-1194/chrome-linux/chrome node t-lingo.mjs */
 import fs from 'fs';
 import path from 'path';
@@ -21,17 +24,29 @@ const box = { window: {} }; vm.runInNewContext(fs.readFileSync(ROOT + '/lingo/co
 const C = box.window.LINGO;
 const ids = [...C.phrases.map(p => p.id), ...C.terms.map(t => t.id)];
 is(new Set(ids).size === ids.length, 'id 가 겹치지 않는다 (' + ids.length + '개)');
-const need = ['ko', 'zh', 'zhp', 'en', 'ja', 'jar'];
+const need = ['ko', 'zh', 'zhp', 'zs', 'en', 'ja', 'jar'];
 const holes = [...C.phrases, ...C.terms].filter(x => need.some(k => !String(x[k] || '').trim()));
-is(holes.length === 0, '표현·용어 전부 세 언어 + 읽는 법이 있다' + (holes.length ? ' → ' + holes.map(x => x.id).join(',') : ''));
+is(holes.length === 0, '표현·용어 전부 네 언어(번체·간체·영·일) + 읽는 법이 있다' + (holes.length ? ' → ' + holes.map(x => x.id).join(',') : ''));
 is(C.phrases.every(p => C.cats.some(c => c.id === p.cat)), '표현의 상황 분류가 전부 목록에 있다');
 const simp = /[们这么说时间设备问题样确认联络报价单检压门过]/;
 is(![...C.phrases, ...C.terms].some(x => simp.test(x.zh)), '중국어는 번체(대만) — 간체 글자가 없다');
 is(C.scenarios.length >= 5 && C.scenarios.every(s => s.name && s.desc && s.role), 'AI 대화 상황 ' + C.scenarios.length + '개 (이름·설명·역할)');
 is(['work', 'daily', 'opic'].every(g => C.scenarios.some(s => s.group === g)), '회화 상황이 현장·일상·OPIc 세 묶음');
 is(C.phrases.filter(p => p.cat === 'daily').length >= 8 && C.phrases.filter(p => p.cat === 'opic').length >= 6, '일상 대화 · OPIc 연결 표현');
-is(C.opic.length >= 12 && C.opic.every(q => q.ko && q.en && q.zh && q.ja && C.opicTypes[q.type]), 'OPIc 연습 문제 ' + C.opic.length + '개 — 세 언어 + 유형');
-is(['zh', 'ja', 'en'].every(l => (C.pronGuide[l] || []).length >= 5), '발음 기초 — 세 언어');
+is(C.opic.length >= 12 && C.opic.every(q => q.ko && q.en && q.zh && q.zs && q.ja && C.opicTypes[q.type]), 'OPIc 연습 문제 ' + C.opic.length + '개 — 네 언어 + 유형');
+is(['zh', 'zs', 'ja', 'en'].every(l => (C.pronGuide[l] || []).length >= 5), '발음 기초 — 네 언어');
+/* 번체에만 있는 글자 / 간체에만 있는 글자 — OpenCC(대만↔본토)로 뽑은 뒤 두 쪽에서 다 쓰는 글자(后·里·系·周·面·干·只·台 …)는 뺐다 */
+const TRAD = /[務師來養請問負責嗎滅們檢讓個報這從麼時開發過樣進氣壓現機業約兩換訴間會體經關閉確認鎖掛設備卻後護塵積為應噴蓋縮週運轉觀內給沒庫預計貨費處價單說點馬聯絡興識韓國廳車熱飯舉還覺題順決變滌燒質維閥門測幫達環簡紹歡區裡聽樂類園誰詳細誤遺賣參電話網買雙對況並紓媽罵學帳場錢醫緊議溫斷洩爲郵繫喫掃碼愛僅傳裏辦張員緩兒賬語號專東長書見頭實種動當總線風雞魚鳥飲館樓層廁鐘歲涼藥齒腦腳臉讀寫記輕貴銀標壞鬆邊頁檔權錶濕膠絲鋼鐵銅鋁塊條隻燈廠頻試驗證錄據輸連結係鬧麵蝦豬鴨湯舊銷顧戶損鏽蝕載脫聲響輛飛導彎紅綠橋樑療診嚨頸腸腎颱陣霧陰]/u;
+const SIMP = /[务师来养请问负责吗灭们检让个报这从时开过样进气压现机业约两换诉间会体经关闭确认锁挂设备护尘积为应喷盖缩运转观内给没库预计货费处单说点马联络兴识韩国厅车热饭举还觉题顺决变涤烧质维阀门测帮达环简绍欢区听乐类园谁详细误遗卖参电话网买双对况并纾妈骂学帐场钱医紧议温断泄邮扫码爱仅传办张员缓儿账语号专东长书见头实种动当总线风鸡鱼鸟饮馆楼层厕岁凉药齿脑脚脸读写记轻贵银标坏边页档权湿胶丝钢铁铜铝块条灯厂频试验证录据输连结闹虾猪鸭汤旧销顾户损锈蚀载脱声响辆飞导弯红绿桥梁疗诊咙颈肠肾阵雾阴]/u;
+const zsAll = [...C.phrases, ...C.terms, ...C.opic].map(x => [x.id, x.zs]).concat(C.pronGuide.zs.map((g, k) => ['pg' + k, g.ex]));
+const zhAll = [...C.phrases, ...C.terms, ...C.opic].map(x => [x.id, x.zh]).concat(C.pronGuide.zh.map((g, k) => ['pg' + k, g.ex]));
+let bad = zhAll.filter(([, t]) => SIMP.test(t)).map(([i]) => i);
+is(bad.length === 0, '번체(zh)에 간체 글자가 없다 (넓힌 글자 집합)' + (bad.length ? ' → ' + bad.join(',') : ''));
+bad = zsAll.filter(([, t]) => !t || TRAD.test(t)).map(([i]) => i);
+is(bad.length === 0, '간체(zs)에 번체 글자가 없다' + (bad.length ? ' → ' + bad.join(',') : ''));
+const tm = id => C.terms.find(t => t.id === id);
+is(tm('t16').zs === '泵' && tm('t15').zs === '传感器' && tm('t26').zs === '保修' && /本土|본토/.test(tm('t16').tipzs || ''), '본토 현장 말 — 泵 · 传感器 · 保修 (대만 말 幫浦·感測器·保固 를 글자만 바꾸지 않았다)');
+is(SIMP.test('设备') && TRAD.test('設備') && !SIMP.test('設備') && !TRAD.test('设备'), '글자 집합 자체 점검 (設備 / 设备)');
 
 console.log('[1b] 한글 발음 변환(pron.js)');
 const pbox = { window: {}, module: { exports: {} } }; vm.runInNewContext(fs.readFileSync(ROOT + '/lingo/pron.js', 'utf8'), pbox);
@@ -44,8 +59,34 @@ is(zj('qù nǚ yuè') === '취4 뉘3 위에4', 'j·q·x 뒤 u = ü · nǚ · yue
 is(zj('Wǒmen xiān jiǎnchá MFC') === '워3먼 시엔1 지엔3차2 MFC', '병음이 아닌 낱말(MFC)은 그대로');
 is(P.jaToHangul('kitte') === '킷테' && P.jaToHangul('Tōkyō') === '토ー쿄ー' && P.jaToHangul('shinbun') === '심분', '로마자 → 한글 — 촉음 · 장음 · ん(b 앞 ㅁ)');
 is(P.jaToHangul('tsukue, sushi, chotto') === '쓰쿠에, 스시, 촛토', 'つ 쓰 · す 스 · ちょ 초');
-const allPy = [...C.phrases, ...C.terms].filter(x => !P.zhToHangul(x.zhp).some(y => y.h));
+is(zj('yìdiǎnr nǎr') === '이4디엔ㄹ3 날3', '儿化 — 끝의 r 은 ㄹ 받침 (본토 발음 기초)');
+const allPy = [...C.phrases, ...C.terms].filter(x => !P.zhToHangul(x.zhp).some(y => y.h) || (x.zsp && !P.zhToHangul(x.zsp).some(y => y.h)));
 is(allPy.length === 0, '기본 표현·용어의 병음이 전부 한글로 바뀐다' + (allPy.length ? ' → ' + allPy.map(x => x.id).join(',') : ''));
+
+console.log('[1c] 단어장 자료(vocab.js)');
+const vbox = { window: {} }; vm.runInNewContext(fs.readFileSync(ROOT + '/lingo/vocab.js', 'utf8'), vbox);
+const VB = vbox.window.LINGO_VOCAB, VW = (VB && VB.words) || [];
+const TOP = ['time', 'people', 'food', 'move', 'stay', 'shop', 'health', 'nature', 'talk', 'verb', 'adj', 'office', 'doc', 'meet', 'unit', 'cust', 'safe', 'equip', 'elec', 'gas', 'fix'];
+is(VB && TOP.every(t => VB.topics.some(x => x.id === t && x.name)) && VB.topics.length === TOP.length, '주제 21개 (id · 한국어 이름)');
+const vids = VW.map(w => w.id);
+is(new Set(vids).size === vids.length && vids.every(i => /^v\d{4}$/.test(i)), '단어 id 가 겹치지 않고 v0001 꼴 (' + vids.length + '개)');
+const VNEED = ['t', 'lv', 'ko', 'en', 'zh', 'p', 'zs', 'ja', 'jk', 'jr'];
+let vb = VW.filter(w => VNEED.some(k => !String(w[k] == null ? '' : w[k]).trim())).map(w => w.id);
+is(vb.length === 0, '단어마다 모든 칸 (주제·수준·뜻·영·번체·병음·간체·일·가나·로마자)' + (vb.length ? ' → ' + vb.slice(0, 8).join(',') : ''));
+vb = VW.filter(w => !TOP.includes(w.t) || ![1, 2, 3].includes(+w.lv)).map(w => w.id);
+is(vb.length === 0, '주제는 목록 안 · 수준은 1 기초 · 2 일상 · 3 현장' + (vb.length ? ' → ' + vb.slice(0, 8).join(',') : ''));
+vb = VW.filter(w => !/^[\u3040-\u30ffー・ 　、。？！?!〜～]+$/u.test(w.jk || '')).map(w => w.id);
+is(vb.length === 0, 'jk 는 가나만' + (vb.length ? ' → ' + vb.slice(0, 8).join(',') : ''));
+vb = VW.filter(w => !/^[a-zA-Zāīūēōâîûêô' ,.?!\-\/()~0-9]+$/.test(w.jr || '')).map(w => w.id);
+is(vb.length === 0, 'jr 은 헵번 로마자 글자만' + (vb.length ? ' → ' + vb.slice(0, 8).join(',') : ''));
+const PY = /^[a-zA-Z0-9āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü' ,.?!\-\/()~]+$/;
+vb = VW.filter(w => !PY.test(w.p || '') || (w.ps != null && !PY.test(w.ps))).map(w => w.id);
+is(vb.length === 0, 'p · ps 는 병음 글자만' + (vb.length ? ' → ' + vb.slice(0, 8).join(',') : ''));
+vb = VW.filter(w => SIMP.test(w.zh) || TRAD.test(w.zs)).map(w => w.id);
+is(vb.length === 0, '단어 — 번체 칸에 간체 없음 · 간체 칸에 번체 없음' + (vb.length ? ' → ' + vb.slice(0, 8).join(',') : ''));
+vb = VW.filter(w => !P.zhToHangul(w.ps || w.p).some(y => y.h) || !P.jaToHangul(w.jr)).map(w => w.id);
+is(vb.length === 0, '단어의 병음·로마자가 한글 발음으로 바뀐다' + (vb.length ? ' → ' + vb.slice(0, 8).join(',') : ''));
+is(VW.length >= 1000, '단어 1,000개 이상 (지금 ' + VW.length + '개)');
 
 const MIME = { '.js':'text/javascript', '.css':'text/css', '.html':'text/html' };
 const srv = http.createServer((rq, rs) => { let u = decodeURIComponent(rq.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html';
@@ -71,7 +112,7 @@ const STUB = '\n;GST.USE_DB=false;GST.authOn=function(){return true;};'
   + FAKE + ';GST._dbAuthed=async function(){return window.__FDB;};';
 const VOICE = `
 window.__SPOKE = []; window.__HEAR = null;
-Object.defineProperty(window, 'speechSynthesis', { configurable:true, value: { speak(u){ window.__SPOKE.push({ text:u.text, lang:u.lang, rate:u.rate, voice:u.voice && u.voice.name }); }, cancel(){}, getVoices(){ if (window.__VLATE && window.__VLATE-- > 0) return []; return window.__VOICES || [{ lang:'zh-TW', name:'tw' }, { lang:'en-US', name:'us' }, { lang:'ja-JP', name:'jp' }]; }, onvoiceschanged:null } });
+Object.defineProperty(window, 'speechSynthesis', { configurable:true, value: { speak(u){ window.__SPOKE.push({ text:u.text, lang:u.lang, rate:u.rate, pitch:u.pitch, voice:u.voice && u.voice.name }); }, cancel(){}, getVoices(){ if (window.__VLATE && window.__VLATE-- > 0) return []; return window.__VOICES || [{ lang:'zh-TW', name:'tw' }, { lang:'en-US', name:'us' }, { lang:'ja-JP', name:'jp' }]; }, onvoiceschanged:null } });
 Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable:true, writable:true, value: function(t){ this.text = t; } });
 const FakeSR = function(){ const r = this;
   r.start = () => setTimeout(() => { const h = window.__HEAR; if (h == null) { r.onerror && r.onerror({ error:'no-speech' }); r.onend && r.onend(); return; }
@@ -113,6 +154,7 @@ async function mkCtx(o = {}) {
 }
 const S = pg => pg.evaluate(() => S);
 const text = pg => pg.evaluate(() => document.getElementById('view').innerText);
+const TODAYn = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 
 console.log('[2] 오늘 학습 · 저장');
 let ctx = await mkCtx(), pg = await ctx.newPage(); const pe = []; pg.on('pageerror', e => pe.push(e.message));
@@ -238,6 +280,7 @@ console.log('[6] 목소리 — 한국어 목소리로 외국어를 읽지 않는
 async function showAndHear(o) {
   const c = await mkCtx(o), p = await c.newPage();
   await p.goto(BASE + '/lingo/', { waitUntil:'domcontentloaded' }); await p.waitForTimeout(1200);
+  if (o.lang) { await p.click('[data-lang="' + o.lang + '"]'); await p.waitForTimeout(100); }
   await p.click('[data-act="start"]'); await p.click('[data-act="show"]'); await p.waitForTimeout(1500);
   const r = { spoke: await p.evaluate(() => window.__SPOKE.slice()), help: await p.evaluate(() => (document.getElementById('vhelp') || {}).innerText || '') };
   await c.close(); return r;
@@ -254,6 +297,148 @@ await pg.click('[data-go="more"]'); await pg.waitForTimeout(100);
 is(/자동 \(tw2 Natural\)/.test(await text(pg)), '자동은 더 자연스러운 목소리(Natural)를 먼저 고른다');
 await pg.selectOption('#vczh', 'tw1'); await pg.click('[data-act="vtest"][data-l="zh"]'); await pg.waitForTimeout(200);
 is((await S(pg)).voice.zh === 'tw1' && (await pg.evaluate(() => window.__SPOKE.slice(-1)[0].voice)) === 'tw1', '설정에서 고른 목소리를 기억하고 그 목소리로 읽는다');
+await ctx.close();
+
+console.log('[7] 중국어 간체(본토) — zs');
+ctx = await mkCtx({ voices: [{ lang:'zh-TW', name:'tw' }, { lang:'zh-CN', name:'cn' }, { lang:'en-US', name:'us' }, { lang:'ja-JP', name:'jp' }] }); pg = await ctx.newPage(); const pe7 = []; pg.on('pageerror', e => pe7.push(e.message));
+await pg.goto(BASE + '/lingo/', { waitUntil:'domcontentloaded' }); await pg.waitForTimeout(1200);
+is(await pg.$$eval('#langs button', bs => bs.map(b => b.dataset.lang).join()) === 'zh,zs,en,ja', '언어 단추 넷 — 번체 · 간체 · 영어 · 일본어');
+await pg.click('[data-act="start"]'); await pg.click('[data-act="show"]'); await pg.waitForTimeout(150);
+const zhKey = await pg.evaluate(() => 'zh:' + SES.list[SES.i].key); await pg.click('[data-act="g1"]'); await pg.waitForTimeout(50);
+await pg.click('[data-lang="zs"]'); await pg.waitForTimeout(100);
+is(/중국어\(간체\) 현장 표현/.test(await text(pg)) && await pg.evaluate(() => SES === null), '간체로 바꾸면 간체 카드 줄 (번체 진행은 접는다)');
+await pg.click('[data-act="start"]'); await pg.click('[data-act="show"]'); await pg.waitForTimeout(150);
+sp = await pg.evaluate(() => window.__SPOKE.slice(-1)[0]);
+const zsCard = await pg.evaluate(() => SES.list[SES.i]);
+is(sp && sp.voice === 'cn' && sp.lang === 'zh-CN' && sp.text === zsCard.t, '간체 카드는 보통화(zh-CN) 목소리로 읽는다 (' + JSON.stringify(sp) + ')');
+is(await pg.evaluate(() => document.querySelector('#view [lang="zh-CN"]') !== null), '간체 글은 lang="zh-CN" (간체 글꼴)');
+await pg.click('[data-act="g1"]'); await pg.waitForTimeout(50);
+st = await S(pg);
+is(st.items[zhKey] && st.items['zs:' + zsCard.key] && Object.keys(st.items).filter(k => k.startsWith('zs:')).length === 1, '기록은 언어별 — 번체 기록은 그대로, 간체는 따로 (' + Object.keys(st.items).join(' ') + ')');
+await pg.click('[data-go="book"]'); await pg.click('[data-cat="term"]'); await pg.waitForTimeout(100);
+const bt = await text(pg);
+const zsLines = await pg.evaluate(() => [...document.querySelectorAll('#view .big, #view [lang="zh-CN"]')].map(e => e.textContent));
+is(zsLines.includes('泵') && zsLines.includes('传感器') && !zsLines.some(t => /幫浦|感測器/.test(t)) && /본토는 「泵」/.test(bt), '표현집(간체) — 본토 용어(泵·传感器)와 본토 도움말');
+const prz = await pg.evaluate(() => [...document.querySelectorAll('#view .pr')].map(e => e.textContent).join('|'));
+is(/벙4/.test(prz), '간체의 한글 발음은 본토 병음(zsp)에서 — 泵 bèng → 벙4');
+await pg.click('[data-go="chat"]'); await pg.click('[data-act="sc"][data-id="approve"]'); await pg.waitForTimeout(400);
+is(AI.calls[AI.calls.length - 1].body.lang === 'zs', 'AI 회화는 lang=zs 로 보낸다(서버가 본토 말로 답한다)');
+is(pe7.length === 0, 'JS 에러 0' + (pe7.length ? ' → ' + pe7[0] : ''));
+await ctx.close();
+r6 = await showAndHear({ voices: [{ lang:'ko-KR', name:'ko' }, { lang:'zh-HK', name:'yue' }, { lang:'zh-TW', name:'tw' }], lang: 'zs' });
+is(r6.spoke.length === 1 && r6.spoke[0].voice === 'tw', '본토 목소리가 없으면 대만 보통화 목소리 — 광둥어·한국어는 아니다 (' + JSON.stringify(r6.spoke) + ')');
+r6 = await showAndHear({ voices: [{ lang:'ko-KR', name:'ko' }, { lang:'yue-HK', name:'yue' }, { lang:'zh-Hant-HK', name:'yue2' }], lang: 'zs' });
+is(r6.spoke.length === 0 && /중국어\(간체\) 목소리가 없어요/.test(r6.help), '보통화 목소리가 없으면 간체도 읽지 않는다');
+
+console.log('[8] 목소리 종류 — 남자 · 여자 · 노인 · 아가씨 · 학생');
+const PV = [{ lang:'zh-CN', name:'Microsoft Xiaoxiao Online (Natural) - Chinese (Mainland)' }, { lang:'zh-CN', name:'Microsoft Yunxi Online (Natural) - Chinese (Mainland)' },
+  { lang:'zh-TW', name:'Microsoft HsiaoChen Online (Natural) - Chinese (Taiwan)' }, { lang:'en-US', name:'Samantha' }, { lang:'en-US', name:'Microsoft Guy Online (Natural) - English (United States)' },
+  { lang:'ja-JP', name:'Kyoko' }, { lang:'ko-KR', name:'Microsoft InJoon Online (Natural) - Korean (Korea)' }];
+ctx = await mkCtx({ voices: PV }); pg = await ctx.newPage(); const pe8 = []; pg.on('pageerror', e => pe8.push(e.message));
+await pg.goto(BASE + '/lingo/', { waitUntil:'domcontentloaded' }); await pg.waitForTimeout(1200);
+is(await pg.evaluate(() => [vGender({ name:'Microsoft Yunxi Online' }), vGender({ name:'Microsoft Xiaoxiao Online' }), vGender({ name:'Kyoko' }), vGender({ name:'Otoya' }), vGender({ name:'cmn-CN-x-ccd-local' }), vGender({ name:'Google US English Female' }), vGender({ name:'Google 日本語' })].join()) === 'm,f,f,m,m,f,',
+  '이름으로 성별 — Yunxi 남 · Xiaoxiao 여 · Kyoko 여 · Otoya 남 · 안드로이드 코드 · «Female» · 모르면 가르지 않음');
+await pg.click('[data-go="more"]'); await pg.waitForTimeout(100);
+is(/높낮이·빠르기로 흉내/.test(await text(pg)), '설정에 «나이는 높낮이·빠르기로 흉내» 라고 정직하게 적는다');
+const hear = async (l) => { await pg.click('[data-act="vtest"][data-l="' + l + '"]'); await pg.waitForTimeout(150); return pg.evaluate(() => window.__SPOKE.slice(-1)[0]); };
+await pg.selectOption('#pv', 'man'); await pg.waitForTimeout(100);
+let v8 = await hear('zs'), v8e = await hear('en');
+is(/Yunxi/.test(v8.voice) && /Guy/.test(v8e.voice) && v8.pitch === 1, '남자 → 남자 목소리 (간체 Yunxi · 영어 Guy)');
+await pg.selectOption('#pv', 'lady'); await pg.waitForTimeout(100);
+v8 = await hear('zs');
+is(/Xiaoxiao/.test(v8.voice) && v8.pitch > 1.1, '아가씨 → 여자 목소리 + 높은 음 (pitch ' + v8.pitch + ')');
+await pg.selectOption('#pv', 'old'); await pg.waitForTimeout(100);
+v8 = await hear('zs');
+is(/Yunxi/.test(v8.voice) && v8.pitch < 0.9 && v8.rate < 0.85, '노인 → 남자 목소리 + 낮은 음 · 느리게 (pitch ' + v8.pitch + ' · rate ' + v8.rate + ')');
+v8 = await hear('ja');
+const n8 = await pg.evaluate(() => (document.querySelector('[data-pn="ja"]') || {}).textContent || '');
+is(v8.voice === 'Kyoko' && v8.lang === 'ja-JP' && v8.pitch < 0.9 && /남자 목소리가 없어 기본 목소리\(Kyoko\)로 높낮이만/.test(n8), '남자 일본어 목소리가 없으면 한국어 남자로 넘어가지 않고 Kyoko 로 높낮이만 — 설정에 그렇게 적는다');
+v8 = await hear('zh');
+is(/HsiaoChen/.test(v8.voice) && v8.lang === 'zh-TW', '대만 남자 목소리가 없어도 본토(남자)·한국어로 넘어가지 않는다 — 대만 목소리 그대로');
+await pg.selectOption('#pv', 'student'); await pg.waitForTimeout(100);
+v8 = await hear('en');
+is(v8.pitch > 1.2 && v8.rate > 0.9, '학생 → 높은 음 · 조금 빠르게 (pitch ' + v8.pitch + ' · rate ' + v8.rate + ')');
+await pg.selectOption('#pv', 'man'); await pg.waitForTimeout(100);
+await pg.selectOption('#vczs', PV[0].name); await pg.waitForTimeout(100);
+v8 = await hear('zs');
+is(/Xiaoxiao/.test(v8.voice) && /직접 고른 목소리/.test(await pg.evaluate(() => (document.querySelector('[data-pn="zs"]') || {}).textContent || '')), '언어별로 직접 고른 목소리가 목소리 종류(남자)보다 먼저');
+st = await S(pg);
+is(st.persona === 'man' && st.voice.zs === PV[0].name, '목소리 종류를 기억한다 (학습 기록과 같이 저장)');
+await pg.click('[data-go="book"]'); await pg.click('[data-lang="en"]'); await pg.click('[data-act="say"][data-i="0"]'); await pg.waitForTimeout(150);
+v8 = await pg.evaluate(() => window.__SPOKE.slice(-1)[0]);
+is(/Guy/.test(v8.voice) && v8.lang === 'en-US', '표현집 듣기에도 목소리 종류가 걸린다');
+is(pe8.length === 0, 'JS 에러 0' + (pe8.length ? ' → ' + pe8[0] : ''));
+await ctx.close();
+
+console.log('[9] 단어장');
+ctx = await mkCtx(); pg = await ctx.newPage(); const pe9 = []; pg.on('pageerror', e => pe9.push(e.message));
+await pg.goto(BASE + '/lingo/', { waitUntil:'domcontentloaded' }); await pg.waitForTimeout(1200);
+await pg.click('[data-go="vocab"]'); await pg.waitForTimeout(100);
+let vt = await text(pg);
+const nW = VW.length, nT = VB.topics.filter(t => VW.some(w => w.t === t.id)).length;
+is(/중국어\(번체\) 단어장/.test(vt) && new RegExp('전체 ' + nW).test(vt) && (await pg.$$('[data-act="vtopic"]')).length === nT, '단어장 — 전체 ' + nW + '개 · 주제 ' + nT + '개 (본·외운 진행)');
+await pg.click('[data-act="vtopic"][data-id="time"]'); await pg.waitForTimeout(100);
+vt = await text(pg);
+const timeW = VW.filter(w => w.t === 'time');
+is(timeW.every(w => vt.includes(w.zh) && vt.includes(w.ko)) && !vt.includes(VW.find(w => w.t !== 'time').zh + '\n'), '주제를 누르면 그 주제 단어만 (번체 · 뜻)');
+is(/[가-힣]+[1-4]/.test(await pg.evaluate(() => (document.querySelector('#view .pr') || {}).textContent || '')), '단어 밑에 한글 발음(성조 숫자)');
+is(await pg.evaluate(() => getComputedStyle(document.querySelector('#view .ib')).color) !== 'rgb(255, 255, 255)', '듣기 단추 아이콘이 흰 바탕에 흰색이 아니다 (core 다크 기본색을 물려받지 않는다)');
+await pg.click('[data-act="vlv"][data-id="3"]'); await pg.waitForTimeout(100);
+const lv3 = timeW.filter(w => +w.lv === 3).length;
+is(lv3 ? true : /이 수준의 단어가 없습니다/.test(await text(pg)), '수준 거르기 (현장)');
+await pg.click('[data-act="vlv"][data-id="0"]'); await pg.click('[data-act="vtopic"][data-id=""]');
+const pump = VW.find(w => w.ko === '펌프') || VW[0];
+await pg.fill('#vq', pump.ko); await pg.waitForTimeout(150);
+is((await text(pg)).includes(pump.zh) && await pg.evaluate(() => document.activeElement && document.activeElement.id === 'vq'), '찾기 — 한국어로 찾고, 칸의 커서를 잃지 않는다');
+await pg.fill('#vq', pump.zh); await pg.waitForTimeout(150);
+is((await text(pg)).includes(pump.ko), '찾기 — 외국어로도');
+await pg.fill('#vq', ''); await pg.waitForTimeout(100);
+await pg.evaluate(() => { S.vNewPerDay = 3; });
+await pg.click('[data-act="vtopic"][data-id="time"]'); await pg.click('[data-act="vstart"]'); await pg.waitForTimeout(150);
+const w0 = await pg.evaluate(() => VS.list[VS.i]);
+sp = await pg.evaluate(() => window.__SPOKE.slice(-1)[0]);
+is(await pg.evaluate(() => VS.list.length) === Math.min(3, timeW.length) && w0 && sp.text === w0.t && sp.lang === 'zh-TW', '카드 — 하루 새 단어 수만큼 · 단어를 그 언어 목소리로 읽어 준다 (' + JSON.stringify(sp) + ')');
+is(!(await text(pg)).includes(w0.ko), '뒤집기 전에는 뜻을 숨긴다');
+await pg.click('[data-act="vflip"]'); await pg.waitForTimeout(100);
+vt = await text(pg);
+is(vt.includes(w0.ko) && vt.includes(w0.r) && /[가-힣]\d/.test(await pg.evaluate(() => (document.querySelector('#view .pr') || {}).textContent || '')), '뒤집으면 병음 · 한글 발음 · 뜻');
+const itemsBefore = Object.keys((await S(pg)).items).length;
+await pg.click('[data-act="vg1"]'); await pg.waitForTimeout(100);
+st = await S(pg);
+is(st.vitems['zh:' + w0.id] && st.vitems['zh:' + w0.id].b === 1 && st.vitems['zh:' + w0.id].d > TODAYn(st) && Object.keys(st.items).length === itemsBefore, '«알았어요» → 단어 상자 1 · 다음 복습일 뒤로 · 표현 카드 기록은 그대로 (따로 도는 상자)');
+await pg.click('[data-act="vflip"]'); const w1 = await pg.evaluate(() => VS.list[VS.i]); await pg.click('[data-act="vg0"]'); await pg.waitForTimeout(80);
+is(await pg.evaluate(id => VS.list.filter(w => w.id === id).length, w1.id) === 2 && (await S(pg)).vitems['zh:' + w1.id].b === 1, '«다시» → 줄 끝에 한 번 더 · 상자 1');
+await pg.click('[data-act="vstop"]');
+await pg.click('[data-lang="ja"]'); await pg.click('[data-act="vstart"]'); await pg.click('[data-act="vflip"]'); await pg.waitForTimeout(80);
+const wj = await pg.evaluate(() => VS.list[VS.i]);
+is(wj.k && (await text(pg)).includes(wj.k) && (await text(pg)).includes(wj.r), '일본어 카드 — 가나 · 로마자');
+await pg.click('[data-act="vg1"]'); await pg.waitForTimeout(50);
+st = await S(pg);
+is(st.vitems['ja:' + wj.id] && st.vitems['zh:' + w0.id], '같은 단어도 언어마다 따로 기록 (zh: · ja:)');
+await pg.click('[data-act="vstop"]'); await pg.click('[data-lang="zh"]'); await pg.click('[data-act="vtopic"][data-id=""]');
+await pg.click('[data-act="vquiz"]'); await pg.waitForTimeout(100);
+const qz = await pg.evaluate(() => ({ n: VQZ.qs.length, opts: VQZ.qs.map(q => q.opts.map(o => o.ko)), ans: VQZ.qs.map(q => q.opts.indexOf(q.w)) }));
+is(qz.n >= 1 && qz.opts.every(o => o.length === 4 && new Set(o).size === 4), '퀴즈 — 문제마다 보기 넷, 서로 다르다 (' + qz.n + '문제)');
+const pos = new Set(); for (let k = 0; k < 8; k++) (await pg.evaluate(() => { vQuizStart('mean'); return VQZ.qs.map(q => q.opts.indexOf(q.w)); })).forEach(i => pos.add(i));
+is(pos.size >= 3, '보기 순서를 섞는다 — 정답 자리가 한 곳에 몰리지 않는다 (' + [...pos].join(',') + ')');
+const qa = await pg.evaluate(() => VQZ.qs[0].opts.indexOf(VQZ.qs[0].w));
+await pg.click('[data-act="vqpick"][data-k="' + qa + '"]'); await pg.waitForTimeout(80);
+is(await pg.evaluate(() => VQZ.score) === 1 && (await pg.$$('.opt.right')).length === 1, '맞히면 1점 · 정답 칸을 초록으로');
+await pg.click('[data-act="vqnext"]'); await pg.waitForTimeout(50);
+const wrongK = await pg.evaluate(() => (VQZ.qs[1].opts.indexOf(VQZ.qs[1].w) + 1) % 4);
+const qn = await pg.evaluate(() => VQZ.qs.length);
+if (qn > 1) { await pg.click('[data-act="vqpick"][data-k="' + wrongK + '"]'); await pg.waitForTimeout(80); }
+is(qn <= 1 || (await pg.evaluate(() => VQZ.score) === 1 && (await pg.$$('.opt.wrong')).length === 1 && (await pg.$$('.opt.right')).length === 1), '틀리면 점수 그대로 · 고른 칸 빨강 + 정답 초록');
+await pg.evaluate(() => { VQZ.i = VQZ.qs.length; VQZ.picked = -1; vVocab(); });
+is(/퀴즈 끝/.test(await text(pg)) && new RegExp('1 / ' + qn).test(await text(pg)), '끝나면 점수 «1 / ' + qn + '»');
+await pg.click('[data-act="vqend"]'); await pg.click('[data-act="vquiz"]'); await pg.click('[data-act="vqmode"][data-id="listen"]'); await pg.waitForTimeout(100);
+const lq = await pg.evaluate(() => ({ w: VQZ.qs[0].w.t, opts: VQZ.qs[0].opts.map(o => o.t) }));
+sp = await pg.evaluate(() => window.__SPOKE.slice(-1)[0]);
+is(sp.text === lq.w && sp.lang === 'zh-TW' && lq.opts.includes(lq.w) && !(await text(pg)).includes('뜻을 고르세요'), '듣고 고르기 — 단어를 읽어 주고, 보기는 그 언어 단어');
+await pg.waitForTimeout(1700);
+const up9 = await pg.evaluate(() => window.__L.calls.filter(c => c.op === 'upsert').slice(-1)[0]);
+is(up9 && up9.row.data.vitems && up9.row.data.vitems['zh:' + w0.id], '단어 기록도 같은 서버 행(lingo_state)에 저장 — 새 표 없음');
+is(pe9.length === 0, 'JS 에러 0' + (pe9.length ? ' → ' + pe9[0] : ''));
 await ctx.close();
 
 await browser.close(); srv.close();

@@ -50,6 +50,8 @@ const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: 
 
 const LANG: Record<string, string> = {
   zh: "Taiwan Mandarin written in Traditional Chinese characters with Taiwan vocabulary (for work topics use Taiwan fab terms such as 保養, 停機, 幫浦, 感測器, 保固). Romanization = Hanyu Pinyin with tone marks.",
+  /* v220 — 본토 보통화(간체). 대만 낱말이 섞이면 본토 현장에서 어색하므로 본토 말을 못박는다 */
+  zs: "Mainland China Mandarin (Putonghua) written in Simplified Chinese characters with mainland vocabulary - never Traditional characters and never Taiwan-only words (for work topics use mainland fab terms such as 维护/保养, 停机, 泵, 传感器, 保修, 报警, 邮件). Romanization = Hanyu Pinyin with tone marks, using mainland standard readings.",
   en: "Natural spoken English (for work topics, as used between engineers at semiconductor fabs). Romanization = empty string.",
   ja: "Natural Japanese in the polite です・ます register (for work topics, as used at Japanese semiconductor fabs). Romanization = Hepburn romaji with macrons for long vowels.",
 };
