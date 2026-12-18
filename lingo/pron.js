@@ -11,9 +11,9 @@ function setCho(s, c){                 /* 첫 글자의 초성만 갈아 끼운�
   var jong = k % 28, jung = Math.floor(k / 28) % 21;
   return String.fromCharCode(0xAC00 + (CHO[c] * 21 + jung) * 28 + jong) + s.slice(1);
 }
-function addJong(s, j){                /* 마지막 글자에 받침(ㄴ 4 · ㅁ 16 · ㅅ 19)을 붙인다 — 이미 있으면 낱자로 */
+function addJong(s, j){                /* 마지막 글자에 받침(ㄴ 4 · ㄹ 8 · ㅁ 16 · ㅅ 19)을 붙인다 — 이미 있으면 낱자로 */
   if(!s) return s; var last = s.charCodeAt(s.length - 1) - 0xAC00;
-  if(last < 0 || last > 11171 || last % 28) return s + ({4:'ㄴ',16:'ㅁ',19:'ㅅ'}[j]);
+  if(last < 0 || last > 11171 || last % 28) return s + ({4:'ㄴ',8:'ㄹ',16:'ㅁ',19:'ㅅ'}[j]);
   return s.slice(0, -1) + String.fromCharCode(0xAC00 + last + j);
 }
 
@@ -75,12 +75,15 @@ function zhToHangul(py){
       keep = keep.normalize('NFC').toLowerCase(); if(keep === 'ü' || keep === 'v') keep = 'ü';
       base += keep; tones.push(t);
     });
-    var sp = /^[a-zü]+$/.test(base) ? zhSplit(base) : null;
+    var sp = /^[a-zü]+$/.test(base) ? zhSplit(base) : null, er = false;
+    /* 儿化(본토 북방 · v220) — 一点儿 yìdiǎnr · 哪儿 nǎr: 끝의 r 은 앞 음절의 ㄹ 받침으로 */
+    if(!sp && /^[a-zü]+r$/.test(base) && base.length > 2){ sp = zhSplit(base.slice(0, -1)); er = !!sp; }
     if(!sp){ out.push({ raw:tok }); return; }
     sp.parts.forEach(function(p){
       var t = 0; for(var k = p.s; k < p.e; k++) if(tones[k]) t = tones[k];
       out.push({ h:p.h, t:t });
     });
+    if(er){ var z = out[out.length - 1]; z.h = addJong(z.h, 8); }
   });
   return out;
 }
