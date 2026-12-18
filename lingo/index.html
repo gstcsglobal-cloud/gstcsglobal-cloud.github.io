@@ -192,16 +192,39 @@ function streak(){ let n=0,d=TODAY; if(!S.days[d]) d=addDays(d,-1); while(S.days
 /* ─────────── 소리: 듣기(TTS) · 말하기(음성 인식) ─────────── */
 let VOICES=[];
 function loadVoices(){ try{ VOICES=speechSynthesis.getVoices()||[]; }catch(e){ VOICES=[]; } }
-if('speechSynthesis' in window){ loadVoices(); speechSynthesis.onvoiceschanged=loadVoices; }
+if('speechSynthesis' in window){ loadVoices(); try{ speechSynthesis.addEventListener('voiceschanged',loadVoices); }catch(e){ speechSynthesis.onvoiceschanged=loadVoices; } }
+/* 왜: u.lang 만 정하고 목소리를 못 고르면 많은 휴대폰(특히 삼성 기본 TTS)이 «기본 = 한국어» 목소리로
+   외국어를 읽는다 — 한국인 발음으로 들려 공부가 안 된다. 그래서 ① 그 언어 목소리를 반드시 골라 붙이고
+   ② 없으면 한국어 목소리로 읽지 말고 설치 방법을 보여 주며 ③ 사람이 목소리를 직접 고를 수 있게 한다. */
+const VOK={zh:['zh-tw','zh-hant','cmn-hant-tw','zh-cn','cmn-hans-cn','zh-hans','zh-sg','cmn'],en:['en-us','en-gb','en-au','en-ca','en-ie','en-in','en'],ja:['ja-jp','ja']};
+const vlang=v=>String(v.lang||'').toLowerCase().replace(/_/g,'-');
+/* 중국어: 대만 화어(zh-TW) 먼저, 없으면 보통화(zh-CN) — 광둥어(zh-HK·yue)는 다른 말이라 고르지 않는다 */
+function voicesFor(lang){ const ok=VOK[lang]; return VOICES.filter(v=>{ const l=vlang(v); if(lang==='zh'&&/hk|yue/.test(l)) return false; return ok.some(k=>l===k||l.startsWith(k+'-')); }); }
+const GOOD=/natural|neural|enhanced|premium|siri|google|online|wavenet/i;
 function voiceFor(lang){
-  const code=LN[lang].code.toLowerCase(), base=code.slice(0,2);
-  return VOICES.find(v=>v.lang.toLowerCase().replace('_','-')===code)||VOICES.find(v=>v.lang.toLowerCase().startsWith(base))||null;
+  if(!VOICES.length) loadVoices();
+  const pool=voicesFor(lang); if(!pool.length) return null;
+  const pick=(S.voice||{})[lang]; if(pick){ const v=pool.find(x=>x.name===pick); if(v) return v; }
+  const ok=VOK[lang], rank=v=>{ const i=ok.indexOf(vlang(v)); return (i<0?50:i)*10-(GOOD.test(v.name)?5:0)-(v.localService===false?1:0); };
+  return pool.slice().sort((a,b)=>rank(a)-rank(b))[0];
 }
+const VHELP='<b>휴대폰에 그 언어 목소리를 한 번 설치해 주세요</b><br>· 안드로이드: 설정 → «텍스트 음성 변환»(TTS) 검색 → 기본 엔진을 «Google 음성 인식 및 합성»으로 → 엔진 설정 → 음성 데이터 설치 → 영어·일본어·중국어(대만) 내려받기<br>· 아이폰: 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 언어 고르고 «향상된» 목소리 내려받기<br>· PC: Chrome·Edge 로 열면 대부분 이미 들어 있습니다.<br>설치 뒤 이 화면을 새로 고침하면 «더보기 → 설정»에서 목소리를 고를 수 있습니다.';
 function speak(text,lang,rate){
   if(!('speechSynthesis' in window)){ toast('이 브라우저는 읽어 주기를 지원하지 않습니다'); return; }
-  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang=LN[lang].code; const v=voiceFor(lang); if(v) u.voice=v;
-    u.rate=rate||S.rate||0.9; speechSynthesis.speak(u);
-    if(!v&&VOICES.length) toast('이 기기에 '+LN[lang].name+' 음성이 없어 기본 음성으로 읽습니다'); }catch(e){ toast('읽어 주지 못했습니다'); }
+  const go=()=>{ const v=voiceFor(lang);
+    if(!v){ if(VOICES.length){ showVoiceHelp(lang); return; } }
+    try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang=v?v.lang.replace('_','-'):LN[lang].code; if(v) u.voice=v;
+      u.rate=rate||S.rate||0.9;
+      /* 크롬은 cancel() 바로 뒤 speak() 를 가끔 삼킨다 — 잠깐 쉬고 말한다 */
+      setTimeout(()=>{ try{ speechSynthesis.resume(); }catch(e){} try{ speechSynthesis.speak(u); }catch(e){ toast('읽어 주지 못했습니다'); } },60);
+    }catch(e){ toast('읽어 주지 못했습니다'); } };
+  /* 목소리 목록은 늦게 온다 — 첫 누름에 비어 있으면 잠깐 기다렸다 고른다(안 기다리면 기본=한국어 목소리로 읽힘) */
+  if(!VOICES.length){ loadVoices(); if(!VOICES.length){ let n=0; const t=setInterval(()=>{ loadVoices(); if(VOICES.length||++n>10){ clearInterval(t); go(); } },100); return; } }
+  go();
+}
+function showVoiceHelp(lang){
+  let m=document.getElementById('vhelp'); if(!m){ m=document.createElement('div'); m.id='vhelp'; m.className='card note'; m.setAttribute('role','alert'); m.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:50;max-width:560px;margin:0 auto;box-shadow:0 8px 30px rgba(0,0,0,.25)'; document.body.appendChild(m); }
+  m.innerHTML='<p style="margin:0 0 6px"><b>이 기기에 '+LN[lang].name+' 목소리가 없어요.</b> 한국어 목소리로 읽으면 발음이 틀리게 들리므로 읽지 않았습니다.</p><p style="margin:0 0 8px">'+VHELP+'</p><button type="button" class="btn full" data-act="vhclose">닫기</button>';
 }
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let REC=null;
@@ -473,6 +496,7 @@ function vMore(){
     +'<div class="card"><div class="h2">설정</div><label class="lb" for="np">하루 새 카드 (표현·용어 각각)</label><select id="np">'+[2,3,5,8].map(n=>'<option'+(n===(S.newPerDay||3)?' selected':'')+'>'+n+'</option>').join('')+'</select>'
     +'<label class="lb" for="sp"><input type="checkbox" id="sp"'+(S.showPron!==false?' checked':'')+' style="width:auto;margin-right:6px">한글 발음 보이기 (중국어·일본어)</label>'
     +'<label class="lb" for="rt">듣기 속도</label><select id="rt">'+[[0.7,'아주 천천히'],[0.85,'천천히'],[0.9,'보통 (권장)'],[1,'원어민 속도']].map(([v,n])=>'<option value="'+v+'"'+(v===(S.rate||0.9)?' selected':'')+'>'+n+'</option>').join('')+'</select>'
+    +['zh','en','ja'].map(l=>{ const pool=voicesFor(l), cur=voiceFor(l); return '<label class="lb" for="vc'+l+'">'+LN[l].name+' 목소리</label>'+(pool.length?'<div style="display:flex;gap:6px"><select id="vc'+l+'" data-vl="'+l+'" style="flex:1"><option value="">자동 ('+esc(cur?cur.name:'')+')</option>'+pool.map(v=>'<option value="'+esc(v.name)+'"'+(((S.voice||{})[l])===v.name?' selected':'')+'>'+esc(v.name)+' · '+esc(v.lang)+'</option>').join('')+'</select><button type="button" class="btn" data-act="vtest" data-l="'+l+'">들어 보기</button></div>':'<p class="note" style="margin:4px 0 0;color:var(--bad)">이 기기에 없음 — 한국어 목소리로 읽지 않습니다. <button type="button" class="pbtn" data-act="vhelp" data-l="'+l+'">설치 방법</button></p>'); }).join('')
     +'<p class="note" style="margin:12px 0 0">이 기기의 음성: '+esc(vz)+' · 말하기 인식 '+(SR?'가능':'불가 — Chrome·Safari 로 여세요')+'<br>학습 기록: '+(serverOK?'서버에 저장 (다른 기기에서도 이어짐)':'이 기기에만 저장')+(ME?' · '+esc(ME):'')+'</p></div>'
     +'<div class="card note">말하기 점수는 음성 인식이 알아들은 글자를 정답과 견준 참고 점수입니다. AI 대화·말 준비·메일 교정에는 입력한 문장만 전송되며, 회사 자료는 보내지 않습니다.</div>'
     +'<a class="btn full" href="../" style="display:flex;align-items:center;justify-content:center;text-decoration:none">대시보드로</a>';
@@ -593,6 +617,9 @@ document.addEventListener('click',async ev=>{
   const ct=ev.target.closest('[data-cat]'); if(ct){ BOOKCAT=ct.dataset.cat; BOOKQ=''; vBook(); return; }
   const b=ev.target.closest('[data-act]'); if(!b) return;
   const a=b.dataset.act, sn=SNIP[+b.dataset.i];
+  if(a==='vhclose'){ const m=document.getElementById('vhelp'); if(m) m.remove(); return; }
+  if(a==='vhelp') return showVoiceHelp(b.dataset.l);
+  if(a==='vtest') return speak({zh:'你好，請問設備現在的狀況怎麼樣？',en:'Hello, could you tell me the current status of the equipment?',ja:'こんにちは、装置の今の状態を教えていただけますか。'}[b.dataset.l],b.dataset.l);
   if(a==='say'&&sn) return speak(sn.text,sn.lang);
   if(a==='slow'&&sn) return speak(sn.text,sn.lang,0.6);
   if(a==='rec'&&sn) return practice(b,sn.text,sn.lang,document.getElementById(b.dataset.out));
@@ -643,6 +670,7 @@ document.addEventListener('input',ev=>{ if(ev.target.id==='oans'&&OP){ OP.ans=ev
 document.addEventListener('change',ev=>{
   if(ev.target.id==='np'){ S.newPerDay=+ev.target.value; save(); }
   if(ev.target.id==='rt'){ S.rate=+ev.target.value; save(); }
+  if(ev.target.dataset&&ev.target.dataset.vl){ S.voice=S.voice||{}; S.voice[ev.target.dataset.vl]=ev.target.value; save(); }
   if(ev.target.id==='sp'){ S.showPron=ev.target.checked; save(); }
   if(ev.target.id==='otg'){ S.opicTarget=ev.target.value; save(); }
 });
