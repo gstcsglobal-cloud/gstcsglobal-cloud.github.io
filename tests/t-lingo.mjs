@@ -71,7 +71,7 @@ const STUB = '\n;GST.USE_DB=false;GST.authOn=function(){return true;};'
   + FAKE + ';GST._dbAuthed=async function(){return window.__FDB;};';
 const VOICE = `
 window.__SPOKE = []; window.__HEAR = null;
-Object.defineProperty(window, 'speechSynthesis', { configurable:true, value: { speak(u){ window.__SPOKE.push({ text:u.text, lang:u.lang, rate:u.rate }); }, cancel(){}, getVoices(){ return [{ lang:'zh-TW', name:'tw' }, { lang:'en-US', name:'us' }, { lang:'ja-JP', name:'jp' }]; }, onvoiceschanged:null } });
+Object.defineProperty(window, 'speechSynthesis', { configurable:true, value: { speak(u){ window.__SPOKE.push({ text:u.text, lang:u.lang, rate:u.rate, voice:u.voice && u.voice.name }); }, cancel(){}, getVoices(){ if (window.__VLATE && window.__VLATE-- > 0) return []; return window.__VOICES || [{ lang:'zh-TW', name:'tw' }, { lang:'en-US', name:'us' }, { lang:'ja-JP', name:'jp' }]; }, onvoiceschanged:null } });
 Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable:true, writable:true, value: function(t){ this.text = t; } });
 const FakeSR = function(){ const r = this;
   r.start = () => setTimeout(() => { const h = window.__HEAR; if (h == null) { r.onerror && r.onerror({ error:'no-speech' }); r.onend && r.onend(); return; }
@@ -98,6 +98,7 @@ const browser = await chromium.launch(PW);
 async function mkCtx(o = {}) {
   const ctx = await browser.newContext({ viewport:{ width:420, height:900 }, locale:'ko-KR' });
   await ctx.addInitScript(([nt, nosr]) => { window.__L = { rows:{}, calls:[], noTable: nt }; if (nosr) window.__NOSR = true; }, [!!o.noTable, !!o.noSR]);
+  if (o.voices || o.late) await ctx.addInitScript(([v, late]) => { if (v) window.__VOICES = v; if (late) window.__VLATE = late; }, [o.voices || null, o.late || 0]);
   await ctx.addInitScript(VOICE);
   await ctx.route('**gstcsglobal-cloud.github.io/**', r => { let u = new URL(r.request().url()).pathname; if (u.endsWith('/')) u += 'index.html';
     const f = path.join(ROOT, u); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.fulfill({ status:404, body:'nf' }); return; }
@@ -231,6 +232,28 @@ is(/이 기기에만 저장/.test(await text(pg)), '서버 표가 없으면 «�
 await pg.click('[data-go="book"]'); await pg.waitForTimeout(100);
 await pg.click('[data-act="rec"][data-i="0"]'); await pg.waitForTimeout(200);
 is(/Chrome이나 Safari/.test(await pg.evaluate(() => document.getElementById('b0').innerText)), '음성 인식이 없으면 «Chrome·Safari 로 여세요»');
+await ctx.close();
+
+console.log('[6] 목소리 — 한국어 목소리로 외국어를 읽지 않는다');
+async function showAndHear(o) {
+  const c = await mkCtx(o), p = await c.newPage();
+  await p.goto(BASE + '/lingo/', { waitUntil:'domcontentloaded' }); await p.waitForTimeout(1200);
+  await p.click('[data-act="start"]'); await p.click('[data-act="show"]'); await p.waitForTimeout(1500);
+  const r = { spoke: await p.evaluate(() => window.__SPOKE.slice()), help: await p.evaluate(() => (document.getElementById('vhelp') || {}).innerText || '') };
+  await c.close(); return r;
+}
+let r6 = await showAndHear({ voices: [{ lang:'ko-KR', name:'ko' }] });
+is(r6.spoke.length === 0 && /목소리가 없어요/.test(r6.help) && /음성 데이터 설치/.test(r6.help), '그 언어 목소리가 없으면 읽지 않고 설치 방법을 보인다 (한국인 발음 방지)');
+r6 = await showAndHear({ voices: [{ lang:'ko-KR', name:'ko' }, { lang:'zh-HK', name:'yue' }, { lang:'zh-CN', name:'cn' }] });
+is(r6.spoke.length === 1 && r6.spoke[0].voice === 'cn', '대만 목소리가 없으면 보통화(zh-CN) — 광둥어(zh-HK)는 고르지 않는다 (' + JSON.stringify(r6.spoke) + ')');
+r6 = await showAndHear({ late: 3 });
+is(r6.spoke.length === 1 && r6.spoke[0].voice === 'tw', '목소리 목록이 늦게 와도 기다렸다가 대만 목소리로 (' + JSON.stringify(r6.spoke) + ')');
+ctx = await mkCtx({ voices: [{ lang:'zh-TW', name:'tw1' }, { lang:'zh-TW', name:'tw2 Natural' }, { lang:'en-US', name:'us' }, { lang:'ja-JP', name:'jp' }] }); pg = await ctx.newPage();
+await pg.goto(BASE + '/lingo/', { waitUntil:'domcontentloaded' }); await pg.waitForTimeout(1200);
+await pg.click('[data-go="more"]'); await pg.waitForTimeout(100);
+is(/자동 \(tw2 Natural\)/.test(await text(pg)), '자동은 더 자연스러운 목소리(Natural)를 먼저 고른다');
+await pg.selectOption('#vczh', 'tw1'); await pg.click('[data-act="vtest"][data-l="zh"]'); await pg.waitForTimeout(200);
+is((await S(pg)).voice.zh === 'tw1' && (await pg.evaluate(() => window.__SPOKE.slice(-1)[0].voice)) === 'tw1', '설정에서 고른 목소리를 기억하고 그 목소리로 읽는다');
 await ctx.close();
 
 await browser.close(); srv.close();
